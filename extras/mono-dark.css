@@ -1,0 +1,283 @@
+/**
+ * @name Mono Dark
+ * @description Transparent, glassy Discord theme set in JetBrains Mono
+ * @version 1.0.0
+ * @author you
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300..800;1,300..800&display=swap");
+
+/* Wallpaper palette from Meadow, with local fallback colors */
+:root {
+  /* Solid layers, darkest to lightest */
+  --glass-1: var(--meadow-surface, #18130b);   /* chat */
+  --glass-2: var(--meadow-surface-container, #241f17);   /* sidebars */
+  --glass-3: var(--meadow-surface-container-lowest, #120d07);   /* server rail */
+  --glass-float: var(--meadow-surface-container-highest, #3a342b);   /* popouts */
+  --glass-topbar: var(--meadow-surface-container-high, #2f2921);
+  --glass-border: color-mix(in srgb, var(--meadow-outline, #9b8f80) 35%, transparent);
+  --glass-hover: color-mix(in srgb, var(--meadow-on-surface, #ede1d4) 8%, transparent);
+  --glass-active: color-mix(in srgb, var(--meadow-on-surface, #ede1d4) 14%, transparent);
+  --glass-field: color-mix(in srgb, var(--meadow-on-surface, #ede1d4) 7%, transparent);
+  --glass-code: color-mix(in srgb, var(--meadow-surface-container-lowest, #120d07) 55%, transparent);
+  --glass-blur: 0px;
+  --accent: var(--meadow-primary, #f2be6e);
+  --on-accent: var(--meadow-on-primary, #442c00);
+  --txt: var(--meadow-on-surface, #ede1d4);
+  --txt-muted: var(--meadow-on-surface-variant, #d2c4b4);
+  --radius: 10px;
+
+  --font-primary: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "JetBrains Mono", ui-monospace, monospace;
+  --font-headline: "JetBrains Mono", ui-monospace, monospace;
+  --font-code: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ---------- Font everywhere ---------- */
+*,
+body,
+input,
+textarea,
+button {
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+  font-variant-ligatures: contextual;
+}
+/* Keep Discord's icon fonts working */
+[class*="icon"] svg,
+svg {
+  font-family: inherit !important;
+}
+
+/* Slightly tighter sizing since mono is wide */
+[class*="messageContent"],
+[class*="markup_"] {
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+/* ---------- Core surfaces: make them glass ---------- */
+.theme-dark,
+.theme-darker,
+.theme-light,
+.theme-midnight {
+  --background-primary: var(--glass-1);
+  --background-secondary: var(--glass-2);
+  --background-secondary-alt: var(--glass-2);
+  --background-tertiary: var(--glass-3);
+  --background-floating: var(--glass-float);
+  --background-mobile-primary: var(--glass-1);
+  --background-mobile-secondary: var(--glass-2);
+  --background-accent: rgba(255, 255, 255, 0.10);
+  --background-modifier-hover: var(--glass-hover);
+  --background-modifier-selected: var(--glass-active);
+  --background-modifier-active: var(--glass-active);
+  --background-modifier-accent: var(--glass-border);
+
+  /* Newer Discord variable names */
+  --background-base-lowest: var(--glass-3);
+  --background-base-lower: var(--glass-2);
+  --background-base-low: var(--glass-2);
+  --chat-background-default: var(--glass-1);
+  --channels-default: var(--txt-muted);
+  --channel-icon: var(--txt-muted);
+  --channel-text-area-placeholder: var(--txt-muted);
+  --text-secondary: var(--txt-muted);
+  --text-tertiary: var(--txt-muted);
+  --channeltextarea-background: var(--glass-field);
+  --input-background: var(--glass-field);
+  --bg-overlay-1: var(--glass-3);
+  --bg-overlay-2: var(--glass-2);
+  --bg-overlay-3: var(--glass-2);
+  --bg-overlay-4: var(--glass-1);
+  --bg-overlay-chat: var(--glass-1);
+  --bg-surface-overlay: var(--glass-float);
+  --bg-surface-raised: var(--glass-field);
+  --bg-mod-faint: rgba(255, 255, 255, 0.04);
+  --bg-mod-subtle: var(--glass-field);
+  --bg-mod-strong: rgba(255, 255, 255, 0.12);
+
+  --text-default: var(--txt);
+  --text-strong: var(--txt);
+  --background-surface-high: var(--glass-topbar);
+  --background-surface-higher: var(--glass-float);
+  --background-surface-highest: var(--glass-float);
+  --button-filled-brand-background: var(--accent);
+  --button-filled-brand-text: var(--on-accent);
+  --mention-foreground: var(--accent);
+  --mention-background: color-mix(in srgb, var(--accent) 16%, transparent);
+  --text-normal: var(--txt);
+  --text-muted: var(--txt-muted);
+  --header-primary: var(--txt);
+  --header-secondary: var(--txt-muted);
+  --interactive-normal: var(--txt-muted);
+  --interactive-hover: var(--txt);
+  --interactive-active: var(--txt);
+  --text-link: var(--accent);
+  --brand-experiment: var(--accent);
+  --brand-500: var(--accent);
+  --scrollbar-thin-thumb: rgba(255, 255, 255, 0.18);
+  --scrollbar-thin-track: transparent;
+  --scrollbar-auto-thumb: rgba(255, 255, 255, 0.18);
+  --scrollbar-auto-track: transparent;
+}
+
+/* Let the window itself be see-through */
+html,
+body,
+#app-mount,
+[class*="appMount"],
+[class*="app_"],
+[class*="bg_"],
+[class*="layers_"],
+[class*="base_"] {
+  background: var(--glass-1) !important;
+}
+
+/* ---------- Glass panels with blur + edge highlight ---------- */
+[class*="sidebar_"],
+[class*="guilds_"],
+[class*="panels_"],
+[class*="sidebarList_"],
+[class*="membersWrap_"],
+[class*="members_"],
+[class*="chatContent_"],
+[class*="title_"][class*="container"],
+[class*="searchResultsWrap_"] {
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-color: var(--glass-border) !important;
+}
+
+/* Top bar / channel header */
+[class*="title_"][class*="container"] {
+  background: var(--glass-topbar) !important;
+  box-shadow: 0 1px 0 var(--glass-border) !important;
+}
+
+/* ---------- Popouts, menus, modals ---------- */
+[class*="menu_"],
+[class*="popout_"],
+[class*="layerContainer_"] [class*="container_"][class*="theme"],
+[class*="modal_"],
+[class*="tooltip_"],
+[class*="quickswitcher"],
+[class*="emojiPicker"],
+[class*="contentWrapper_"] {
+  background: var(--glass-float) !important;
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* ---------- Message input ---------- */
+[class*="channelTextArea_"] {
+  background: var(--glass-field) !important;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius) !important;
+  backdrop-filter: blur(12px);
+}
+
+/* ---------- Channel list items ---------- */
+[class*="containerDefault_"] [class*="interactive_"],
+[class*="channel_"][class*="container"] {
+  border-radius: 8px !important;
+  transition: background 0.15s ease;
+}
+[class*="modeSelected_"] {
+  background: var(--glass-active) !important;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* ---------- Messages ---------- */
+[class*="message_"]:hover {
+  background: rgba(255, 255, 255, 0.035) !important;
+}
+[class*="mentioned_"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+}
+
+/* ---------- Code blocks ---------- */
+code,
+pre,
+[class*="markup_"] code {
+  font-family: "JetBrains Mono", monospace !important;
+  background: var(--glass-code) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 8px;
+}
+
+/* ---------- Server icons ---------- */
+[class*="wrapper_"] [class*="icon_"] {
+  transition: border-radius 0.2s ease, transform 0.2s ease;
+}
+
+/* ---------- Scrollbars ---------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  border: none;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+  border: none;
+}
+
+/* ---------- Buttons / accents ---------- */
+[class*="lookFilled_"][class*="colorBrand_"] {
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+  border-radius: 8px;
+}
+
+/* ---------- Fit fixes: mono is wider than Discord's fixed layout ---------- */
+[class*="sidebar_"] {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+[class*="guilds_"] [class*="unreadMentionsBar"],
+[class*="guilds_"] [class*="listItem"] [class*="text"],
+[class*="guilds_"] [class*="scroller"] > div:first-child [class*="text"] {
+  font-size: 9px;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+[class*="name_"][class*="channel"],
+[class*="channelName_"],
+[class*="name_"][class*="container"] {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[class*="panels_"] {
+  font-size: 12px;
+  letter-spacing: -0.03em;
+}
+[class*="panels_"] [class*="title"],
+[class*="panels_"] [class*="subtext"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Video call grid: let the glass show through */
+[class*="callContainer_"],
+[class*="videoGrid"],
+[class*="root_"][class*="call"] {
+  background: transparent !important;
+}
+
+/* ---------- Readability ---------- */
+[class*="messageContent"],
+[class*="markup_"],
+[class*="channelName_"],
+[class*="name_"] {
+  font-weight: 500;
+}

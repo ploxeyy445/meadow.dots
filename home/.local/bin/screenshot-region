@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+mkdir -p ~/Pictures/Screenshots
+file=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png
+region=$(slurp) || exit 1
+grim -g "$region" "$file" && wl-copy < "$file"
+notify-send "Screenshot saved" "$file" 2>/dev/null

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -eu
+state="$HOME/.local/state/themepicker"
+mkdir -p "$state"
+current=$(cat "$state/current" 2>/dev/null || echo wallpaper)
+choice=${1:-}
+if [[ -z "$choice" ]]; then
+  choice=$(printf '%s\n' 'wallpaper' 'light purple' 'black and white' |
+    fuzzel --dmenu --only-match --prompt "theme ($current) ❯ " --lines 3 --width 32) || exit 0
+fi
+case "${choice,,}" in
+  wallpaper)
+    file=$(cat "$HOME/.local/state/wallpaper/current")
+    args=(image "$file" --source-color-index 0)
+    name=wallpaper ;;
+  *purple*|*rose*) args=(color hex '#c4a7e7'); name='light purple' ;;
+  *black*|*white*|mono*|bw) args=(color hex '#888888' --type scheme-monochrome); name='black and white' ;;
+  *) exit 1 ;;
+esac
+exec 8>"$state/apply.lock"
+flock 8
+if ! matugen --mode dark "${args[@]}"; then
+  notify-send 'Matugen' 'Could not generate the desktop palette' || :
+  exit 1
+fi
+printf '%s\n' "$name" > "$state/current"

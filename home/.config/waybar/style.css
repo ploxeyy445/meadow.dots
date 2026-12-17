@@ -1,0 +1,58 @@
+@import "colors.css";
+
+@define-color pine mix(@surface, @primary, 0.12);
+@define-color text_main @on_surface;
+@define-color sage @primary;
+@define-color sun mix(@secondary, #ffda87, 0.40);
+@define-color petal @tertiary;
+
+* {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+window#waybar {
+  background: alpha(@pine, 0.65);
+  color: @text_main;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+tooltip { background: @pine; border-radius: 4px; }
+tooltip label { color: @text_main; padding: 4px 6px; }
+
+#custom-leaf { padding: 0 10px 0 16px; color: @sage; }
+#workspaces button {
+  background: transparent;
+  padding: 0;
+  min-width: 20px;
+  color: alpha(@text_main, 0.78);
+}
+#workspaces button.empty { color: alpha(@text_main, 0.55); }
+#workspaces button.active { color: @sage; }
+#workspaces button.active label { font-size: 15px; }
+#workspaces button:hover { color: white; }
+
+#clock { font-weight: 600; color: @sun; }
+#memory, #pulseaudio, #network, #battery { color: mix(@on_surface, white, 0.55); padding: 0 9px; }
+#tray { padding: 0 6px; }
+#custom-power { color: @petal; padding: 0 16px 0 10px; }
+#custom-power:hover, #pulseaudio:hover { color: @sun; }
+#pulseaudio.muted { color: alpha(@text_main, 0.7); }
+#network.disconnected, #battery.warning:not(.charging) { color: #f4d397; }
+#workspaces button.urgent, #battery.critical:not(.charging) { color: @error; }
+
+#custom-cpucat {
+  font-family: "Waycat";
+  font-size: 24px;
+  font-weight: normal;
+  min-width: 32px;
+  padding: 0 7px;
+  color: mix(@on_surface, white, 0.55);
+}

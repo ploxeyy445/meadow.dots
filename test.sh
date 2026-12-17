@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+sandbox=$(mktemp -d)
+trap 'rm -rf "$sandbox"' EXIT
+export HOME="$sandbox/testuser"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache" XDG_DATA_HOME="$HOME/.local/share" XDG_STATE_HOME="$HOME/.local/state"
+mkdir -p "$HOME/.config/kitty"
+echo '# personal' > "$HOME/.config/kitty/kitty.conf"
+python3 install.py >/dev/null
+test ! -e "$HOME/.config/mango/config.conf"
+python3 install.py --apply >/dev/null
+test ! -e "$HOME/.local/bin/helium-meadow"
+test ! -e "$HOME/.config/Vencord"
+python3 install.py --apply | grep 'Already installed'
+python3 install.py --restore "$HOME"/Backups/meadow-* >/dev/null
+grep -qx '# personal' "$HOME/.config/kitty/kitty.conf"
+test ! -f "$HOME/.config/mango/config.conf"
+python3 install.py --apply --nvim --discord --helium >/dev/null
+cd "$HOME/.config"
+mango -p -c "$PWD/mango/config.conf"
+fish -n fish/config.fish
+fish -n fish/conf.d/matugen-colors.fish
+fish -n fuzzel/run.fish
+fish -n fuzzel/calc.fish
+fuzzel --check-config
+rofi -rasi-validate "$PWD/rofi/config.rasi"
+kitty +runpy 'import os;from kitty.config import load_config; errors=[];load_config(os.path.abspath("kitty/kitty.conf"),accumulate_bad_lines=errors);assert not errors,errors'
+fastfetch --config fastfetch/config.jsonc > /dev/null
+test -f nvim/init.lua
+test -s Vencord/themes/meadow.theme.css
+test -s vesktop/themes/arch-mono-jetbrains.theme.css
+test -s matugen/helium-accent
+test -x "$HOME/.local/bin/meadow-launcher"
+for f in "$HOME"/.local/bin/* waybar/power-menu.sh; do
+  if head -1 "$f" | grep -q 'sh$'; then bash -n "$f"; fi
+done
+python3 - <<'PY'
+import gi,json,os
+from pathlib import Path
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk
+assert Gtk.CssProvider().load_from_path(os.path.abspath("waybar/style.css"))
+assert Path(json.load(open("waybar/config.jsonc"))["custom/power"]["on-click"]).is_file()
+for p in Path.home().rglob('*'):
+    if p.is_file() and p.is_relative_to(Path.home()/'.config'):
+        assert b'@HOME@' not in p.read_bytes(),p
+for p in ['../.local/share/meadow-picker/picker.py','../.local/bin/helium-meadow','waybar/scripts/waycat.py']:
+    compile(Path(p).read_text(),p,'exec')
+PY
+echo "Preview, install, repeat install, restore, optional files and config checks passed."

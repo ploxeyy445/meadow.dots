@@ -1,0 +1,45 @@
+[config]
+
+[templates.waybar]
+input_path = "~/.config/matugen/templates/waybar-colors.css"
+output_path = "~/.config/waybar/colors.css"
+post_hook = 'pkill -USR2 -u "$(id -u)" -x waybar >/dev/null 2>&1 || true'
+
+[templates.fuzzel]
+input_path = "~/.config/matugen/templates/fuzzel-colors.ini"
+output_path = "~/.config/fuzzel/fuzzel.ini"
+
+[templates.rofi]
+input_path = "~/.config/matugen/templates/rofi.rasi"
+output_path = "~/.config/rofi/theme.rasi"
+
+[templates.mango]
+input_path = "~/.config/matugen/templates/mango.conf"
+output_path = "~/.config/mango/colors.conf"
+post_hook = 'mmsg dispatch reload_config >/dev/null 2>&1 || true'
+
+[templates.discord]
+input_path = "~/.config/matugen/templates/discord.css"
+output_path = "~/.config/vesktop/themes/arch-mono-jetbrains.theme.css"
+
+[templates.kitty]
+input_path = "~/.config/matugen/templates/kitty-colors.conf"
+output_path = "~/.config/kitty/matugen-colors.conf"
+post_hook = 'pkill -USR1 -u "$(id -u)" -x kitty >/dev/null 2>&1 || true'
+
+[templates.fastfetch]
+input_path = "~/.config/matugen/templates/fastfetch.json"
+output_path = "~/.config/fastfetch/config.jsonc"
+
+[templates.fish]
+input_path = "~/.config/matugen/templates/fish-colors.fish"
+output_path = "~/.config/fish/conf.d/matugen-colors.fish"
+
+[templates.vencord]
+input_path = "~/.config/matugen/templates/vencord.css"
+output_path = "~/.config/Vencord/themes/meadow.theme.css"
+
+[templates.helium]
+input_path = "~/.config/matugen/templates/helium.txt"
+output_path = "~/.config/matugen/helium-accent"
+post_hook = '@HOME@/.local/bin/helium-meadow --sync-only'

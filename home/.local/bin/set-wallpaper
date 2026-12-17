@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec "$HOME/.local/bin/wallpaper" set "${1:?Usage: set-wallpaper IMAGE}"

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# wallpaper - thumbnail grid picker for ~/Pictures/Wallpapers (rofi + swaybg)
+
+DIR="$HOME/Pictures/Wallpapers"
+CACHE="$HOME/.cache/wallpaper-thumbs"
+STATE="$HOME/.local/state/wallpaper/current"
+mkdir -p "$CACHE" "$(dirname "$STATE")"
+
+# ---------- collect images ----------
+mapfile -d '' FILES < <(find "$DIR" -type d -iname screenshots -prune -o -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -print0 | sort -z)
+if [ ${#FILES[@]} -eq 0 ]; then
+  echo "no images in $DIR" >&2
+  command -v notify-send >/dev/null && notify-send "wallpaper" "no images in $DIR"
+  exit 1
+fi
+
+# ---------- set the wallpaper ----------
+set_wall() {
+  [ -f "$1" ] || return 1
+  local old
+  old=$(pgrep -u "$(id -u)" -x swaybg)
+  swaybg -i "$1" -m fill >/dev/null 2>&1 &
+  disown
+  sleep 0.4
+  [ -n "$old" ] && kill $old 2>/dev/null
+  echo "$1" > "$STATE"
+  "$HOME/.local/bin/themepicker" wallpaper
+}
+
+case "${1:-}" in
+  set)
+    file=$(realpath -e -- "${2:?Missing wallpaper path}") || exit 1
+    set_wall "$file"
+    exit $? ;;
+  restore)
+    f=$(cat "$STATE" 2>/dev/null)
+    restored="${FILES[0]}"
+    for item in "${FILES[@]}"; do
+      if [[ "$item" == "$f" ]]; then restored=$item; break; fi
+    done
+    f=$restored
+    set_wall "$f"
+    exit $? ;;
+  random)
+    set_wall "${FILES[RANDOM % ${#FILES[@]}]}"
+    exit $? ;;
+esac
+
+# The gallery returns a path only after Apply. A clean cancellation does nothing.
+if [[ ${1:-} != rofi ]]; then
+  exec 9>"$STATE.picker-lock"
+  flock -n 9 || exit 0
+  if selected=$(python3 "$HOME/.local/share/meadow-picker/picker.py"); then
+    exec 9>&-
+    if [[ -n "$selected" && "$selected" == "$DIR/"* && -f "$selected" ]]; then
+      set_wall "$selected"
+      exit $?
+    fi
+    exit 0
+  fi
+  exec 9>&-
+fi
+
+command -v rofi >/dev/null || { echo "rofi is not installed" >&2; exit 1; }
+
+# ---------- thumbnails (cached) ----------
+thumb_of() { printf '%s/%s.jpg' "$CACHE" "$(printf '%s' "$1" | md5sum | cut -c1-16)"; }
+
+make_thumb() {
+  local t; t=$(thumb_of "$1")
+  [ -f "$t" ] && [ ! "$1" -nt "$t" ] && return
+  if command -v magick >/dev/null; then
+    magick "$1[0]" -thumbnail 480x270^ -gravity center -extent 480x270 "$t" 2>/dev/null
+  elif command -v convert >/dev/null; then
+    convert "$1[0]" -thumbnail 480x270^ -gravity center -extent 480x270 "$t" 2>/dev/null
+  fi
+}
+export -f thumb_of make_thumb
+export CACHE
+
+
+# Use the same generated palette as the regular Rofi launcher.
+THEME='
+* { font: "JetBrainsMono Nerd Font 13"; }
+window { width: 72%; border: 2px; border-color: @accent; border-radius: 14px; }
+mainbox { padding: 18px; spacing: 14px; children: [ inputbar, listview ]; }
+inputbar { children: [ prompt, entry ]; spacing: 10px; padding: 10px 14px; }
+listview { columns: 4; lines: 3; spacing: 12px; fixed-columns: true; scrollbar: false; }
+element { orientation: vertical; padding: 10px; spacing: 6px; border-radius: 12px; }
+element-icon { size: 11em; horizontal-align: 0.5; }
+element-text { horizontal-align: 0.5; text-color: inherit; }
+'
+
+# ---------- menu ----------
+pick() {
+  local i f t name
+  for i in "${!FILES[@]}"; do
+    f="${FILES[$i]}"
+    t=$(thumb_of "$f"); [ -f "$t" ] || t="$f"
+    name="${f#$DIR/}"; name="${name%.*}"
+    printf '%s\0icon\x1f%s\n' "$name" "$t"
+  done | rofi -dmenu -i -show-icons -format i -p "wallpaper" -theme-str "$THEME"
+}
+
+idx=$(pick)
+[ -z "$idx" ] && exit 0
+set_wall "${FILES[$idx]}"

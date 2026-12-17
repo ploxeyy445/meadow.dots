@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.bak
+*.swp
+.env*
+*.log
+*.sqlite*
+*.key
+*.pem
+*.png
+*.jpg
+*.webp

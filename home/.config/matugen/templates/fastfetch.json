@@ -1,0 +1,52 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "@HOME@/.config/fastfetch/fastfetchlogos.txt",
+    "color": {
+      "1": "{{colors.primary.default.hex}}",
+      "2": "{{colors.primary.default.hex}}",
+      "3": "{{colors.primary.default.hex}}"
+    },
+    "padding": {
+      "left": 2,
+      "right": 3
+    }
+  },
+  "display": {
+    "separator": " ",
+    "color": {
+      "keys": "{{colors.primary.default.hex}}",
+      "title": "{{colors.primary.default.hex}}",
+      "output": "{{colors.on_surface.default.hex}}"
+    },
+    "percent": {
+      "color": {
+        "green": "{{colors.tertiary.default.hex}}",
+        "yellow": "{{colors.secondary.default.hex}}",
+        "red": "{{colors.error.default.hex}}"
+      }
+    }
+  },
+  "modules": [
+    {
+      "type": "os",
+      "key": "OS:"
+    },
+    {
+      "type": "wm",
+      "key": "WM:"
+    },
+    {
+      "type": "memory",
+      "key": "RAM:"
+    },
+    {
+      "type": "gpu",
+      "key": "GPU:"
+    },
+    {
+      "type": "cpu",
+      "key": "CPU:"
+    }
+  ]
+}

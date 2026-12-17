@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ -x "$HOME/.local/bin/fuzzel-waycat" ]; then
+    exec "$HOME/.local/bin/fuzzel-waycat" "$@"
+fi
+exec fuzzel "$@"

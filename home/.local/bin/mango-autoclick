@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -eu
+umask 077
+base="${XDG_RUNTIME_DIR:?}/mango-autoclick"
+exec 9>"$base.lock"
+if ! flock -n 9; then
+    touch "$base.stop"
+    exit 0
+fi
+trap 'rm -f "$base.stop"' EXIT
+rm -f "$base.stop"
+while [[ ! -e "$base.stop" ]]; do
+    if ! ydotool click 0xC0 9>&-; then
+        notify-send "Autoclicker stopped" "Could not reach ydotoold." || true
+        exit 1
+    fi
+    sleep 0.05 9>&-
+done

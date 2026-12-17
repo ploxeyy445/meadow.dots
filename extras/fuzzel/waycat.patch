@@ -1,0 +1,240 @@
+diff --git a/prompt.c b/prompt.c
+index aada4ea..f9cd857 100644
+--- a/prompt.c
++++ b/prompt.c
+@@ -16,8 +16,33 @@ struct prompt {
+     char32_t *placeholder;
+     char32_t *text;
+     size_t cursor;
++    unsigned running, phase;
+ };
+ 
++char32_t
++cat_frame(const struct prompt *p)
++{
++    return p->running ? U"ABCDE"[p->phase % 5] : U"GHIJKLMN"[(p->phase / 4) % 8];
++}
++
++bool
++cat_tick(struct prompt *p)
++{
++    char32_t old = cat_frame(p);
++    p->phase++;
++    if (p->running && --p->running == 0)
++        p->phase = 0;
++    return old != cat_frame(p);
++}
++
++static void
++edited(struct prompt *p)
++{
++    if (!p->running)
++        p->phase = 0;
++    p->running = 10;
++}
++
+ struct prompt *
+ prompt_init(const char32_t *prompt_text, const char32_t *placeholder,
+             const char32_t *text)
+@@ -63,6 +88,7 @@ prompt_insert_chars(struct prompt *prompt, const char *text, size_t len)
+ 
+     prompt->text = new_text;
+     prompt->cursor += wlen;
++    if (wlen) edited(prompt);
+ }
+ 
+ const char32_t *
+@@ -211,6 +237,7 @@ prompt_erase_all(struct prompt *prompt)
+     free(prompt->text);
+     prompt->text = xcalloc(1, sizeof(char32_t));
+     prompt->cursor = 0;
++    edited(prompt);
+     return true;
+ }
+ 
+@@ -224,6 +251,7 @@ prompt_erase_next_char(struct prompt *prompt)
+     memmove(&prompt->text[prompt->cursor],
+             &prompt->text[next_char],
+             (c32len(prompt->text) - next_char + 1) * sizeof(char32_t));
++    edited(prompt);
+     return true;
+ }
+ 
+@@ -238,6 +266,7 @@ prompt_erase_prev_char(struct prompt *prompt)
+             &prompt->text[prompt->cursor],
+             (c32len(prompt->text) - prompt->cursor + 1) * sizeof(char32_t));
+     prompt->cursor = prev_char;
++    edited(prompt);
+     return true;
+ }
+ 
+@@ -251,6 +280,7 @@ prompt_erase_next_word(struct prompt *prompt)
+     memmove(&prompt->text[prompt->cursor],
+             &prompt->text[next_word],
+             (c32len(prompt->text) - next_word + 1) * sizeof(char32_t));
++    edited(prompt);
+     return true;
+ }
+ 
+@@ -265,6 +295,7 @@ prompt_erase_prev_word(struct prompt *prompt)
+             &prompt->text[prompt->cursor],
+             (c32len(prompt->text) - prompt->cursor + 1) * sizeof(char32_t));
+     prompt->cursor = new_cursor;
++    edited(prompt);
+     return true;
+ }
+ 
+@@ -272,6 +303,7 @@ bool
+ prompt_erase_after_cursor(struct prompt *prompt)
+ {
+     prompt->text[prompt->cursor] = U'\0';
++    edited(prompt);
+     return true;
+ }
+ 
+@@ -287,5 +319,6 @@ prompt_erase_before_cursor(struct prompt *prompt)
+             (c32len(prompt->text) - prompt->cursor + 1) * sizeof(char32_t));
+     prompt->cursor = 0;
+ 
++    edited(prompt);
+     return true;
+ }
+diff --git a/prompt.h b/prompt.h
+index 407d055..ec2894f 100644
+--- a/prompt.h
++++ b/prompt.h
+@@ -5,6 +5,8 @@
+ #include <uchar.h>
+ 
+ struct prompt;
++char32_t cat_frame(const struct prompt *prompt);
++bool cat_tick(struct prompt *prompt);
+ struct wayland;
+ struct prompt *prompt_init(
+     const char32_t *prompt_text, const char32_t *placeholder,
+diff --git a/render.c b/render.c
+index c389bcf..6c17b76 100644
+--- a/render.c
++++ b/render.c
+@@ -58,6 +58,8 @@ struct thread_context {
+ };
+ 
+ struct render {
++    struct fcft_font *cat_font;
++    int cat_size;
+     const struct config *conf;
+     struct fcft_font *font;
+     struct fcft_font *font_bold;
+@@ -901,7 +903,7 @@ render_prompt(struct render *render, struct buffer *buf,
+         ? render_match_count(render, buf, prompt, matches)
+         : 0;
+ 
+-    const int max_x =
++    int max_x =
+         buf->width - render->border_size - render->x_margin - stats_width;
+ 
+     struct fcft_text_run *prompt_run = render->prompt_text_run;
+@@ -919,6 +921,31 @@ render_prompt(struct render *render, struct buffer *buf,
+         }
+     }
+ 
++    if (!conf->dmenu.enabled && !conf->password_mode.enabled) {
++        const int size = max(1, render->row_height * 6 / 7);
++        if (render->cat_size != size) {
++            char name[64];
++            snprintf(name, sizeof name, "Waycat:pixelsize=%d", size);
++            const char *names[] = {name};
++            fcft_destroy(render->cat_font);
++            render->cat_font = fcft_from_name(1, names, NULL);
++            render->cat_size = size;
++        }
++        struct fcft_font *cat = render->cat_font;
++        const int slot = size * 5 / 4;
++        if (cat && cat->name && strstr(cat->name, "Waycat") && x + 2 * slot < max_x) {
++            const struct fcft_glyph *g = fcft_rasterize_char_utf32(
++                cat, cat_frame(prompt), FCFT_SUBPIXEL_NONE);
++            if (g) {
++                int top = render->border_size + render->y_margin + render->message_height;
++                int baseline = top + render->row_height * 3 / 4;
++                render_glyph(buf->pix[0], g, max_x - slot + (slot - g->advance.x) / 2,
++                             baseline, &render->pix_prompt_color);
++                max_x -= slot + size / 2;
++            }
++        }
++    }
++
+     if (prompt_run != NULL) {
+         for (size_t i = 0; i < prompt_run->count; i++) {
+             const struct fcft_glyph *glyph = prompt_run->glyphs[i];
+@@ -2252,6 +2279,7 @@ render_destroy(struct render *render)
+ 
+     fcft_destroy(render->font);
+     fcft_destroy(render->font_bold);
++    fcft_destroy(render->cat_font);
+     free(render);
+ }
+ 
+diff --git a/wayland.c b/wayland.c
+index fac02da..7de7c76 100644
+--- a/wayland.c
++++ b/wayland.c
+@@ -125,6 +125,7 @@ struct monitor {
+ };
+ 
+ struct wayland {
++    int cat_timer;
+     const struct config *conf;
+     struct fdm *fdm;
+     struct kb_manager *kb_manager;
+@@ -2370,6 +2371,16 @@ verify_iface_version(const char *iface, uint32_t version, uint32_t wanted)
+     return false;
+ }
+ 
++static bool
++cat_update(struct fdm *fdm, int fd, int events, void *data)
++{
++    struct wayland *w = data;
++    uint64_t ticks;
++    if (read(fd, &ticks, sizeof ticks) == sizeof ticks && cat_tick(w->prompt))
++        wayl_refresh(w);
++    return true;
++}
++
+ static bool
+ fdm_repeat(struct fdm *fdm, int fd, int events, void *data)
+ {
+@@ -3230,6 +3241,7 @@ wayl_init(const struct config *conf, struct fdm *fdm,
+ {
+     struct wayland *wayl = xmalloc(sizeof(*wayl));
+     *wayl = (struct wayland){
++        .cat_timer = -1,
+         .conf = conf,
+         .fdm = fdm,
+         .kb_manager = kb_manager,
+@@ -3415,6 +3427,17 @@ wayl_init(const struct config *conf, struct fdm *fdm,
+         goto out;
+     }
+ 
++    if (!conf->dmenu.enabled && !conf->hide_prompt && !conf->password_mode.enabled) {
++        int fd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
++        const struct itimerspec tick = {{0, 100000000}, {0, 100000000}};
++        if (fd >= 0) {
++            if (timerfd_settime(fd, 0, &tick, NULL) == 0 &&
++                fdm_add(wayl->fdm, fd, EPOLLIN, cat_update, wayl))
++                wayl->cat_timer = fd;
++            else
++                close(fd);
++        }
++    }
+     return wayl;
+ 
+ out:
+@@ -3427,6 +3450,8 @@ wayl_destroy(struct wayland *wayl)
+ {
+     if (wayl == NULL)
+         return;
++    if (wayl->cat_timer >= 0)
++        fdm_del(wayl->fdm, wayl->cat_timer);
+ 
+     shm_chain_free(wayl->chain);
+ 

@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Sync only Helium's existing custom color before a fresh browser launch."""
+import subprocess, time, json, os, re, tempfile, sys, fcntl
+from pathlib import Path
+
+def sync(config):
+    browser = config / 'net.imput.helium'
+    prefs = browser / 'Default/Preferences'
+    lock = browser / 'SingletonLock'
+    palette = config / 'matugen/helium-accent'
+    if os.path.lexists(lock) or not palette.is_file() or not prefs.is_file() or prefs.is_symlink():
+        return
+    with palette.with_suffix('.lock').open('a') as guard:
+        fcntl.flock(guard, fcntl.LOCK_EX)
+        if os.path.lexists(lock):
+            return
+        color = palette.read_text().strip()
+        if not re.fullmatch(r'#[a-fA-F0-9]{6}', color):
+            return
+        # Chromium serializes opaque ARGB as a signed 32-bit integer.
+        target = int(color[1:], 16) - (1 << 24)
+        raw = prefs.read_bytes()
+        data = json.loads(raw)
+        ext = data["extensions"]["theme"]
+        theme = data["browser"]["theme"]
+        # Leave installed theme extensions and explicitly chosen GTK themes alone.
+        if ext.get("id", "") not in ("", "user_color_theme_id") or ext.get("system_theme", 0):
+            return
+        old_ext, old_theme = ext.copy(), theme.copy()
+        ext.update(id="user_color_theme_id", system_theme=0)
+        theme.pop("is_grayscale2", None)
+        theme.update(user_color2=target, color_scheme2=2)
+        theme.setdefault("color_variant2", 1)
+        if theme == old_theme and ext == old_ext:
+            return
+        # Replace only the two theme objects, preserving all unrelated bytes.
+        text = raw.decode("utf-8")
+        decoder = json.JSONDecoder()
+        replacements = []
+        for m in re.finditer(r'"theme"\s*:\s*(?=\{)', text):
+            obj, end = decoder.raw_decode(text, m.end())
+            if obj == old_theme or obj == old_ext:
+                new = theme if obj == old_theme else ext
+                replacements.append((m.end(), end, json.dumps(new, separators=(",",":"))))
+        if len(replacements) != 2:
+            return
+        for start, end, value in reversed(replacements):
+            text = text[:start] + value + text[end:]
+        updated = text.encode("utf-8")
+        if json.loads(updated) != data:
+            return
+        with tempfile.NamedTemporaryFile(dir=prefs.parent, delete=False) as out:
+            out.write(updated)
+        tmp = Path(out.name)
+        try:
+            if prefs.read_bytes() == raw and not os.path.lexists(lock):
+                tmp.replace(prefs)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def status(config):
+    root=config/'net.imput.helium'
+    pending=(config/'matugen/helium-accent').read_text().strip()
+    data=json.loads((root/'Default/Preferences').read_bytes())
+    theme=data['browser']['theme']
+    saved=theme.get('user_color2')
+    actual='grayscale' if theme.get('is_grayscale2') else 'default'
+    if saved is not None and not theme.get('is_grayscale2') and data['extensions']['theme'].get('id')=='user_color_theme_id':
+        actual=f'#{saved & 0xffffff:06x}'
+    return pending.lower(),actual
+
+def apply(config,mode):
+    lock=config/'net.imput.helium/SingletonLock'
+    waiting=config/'matugen/helium-accent.wait'
+    if mode=='--status':
+        want,actual=status(config)
+        print(f'Matugen {want}, saved {actual}, profile locked: {os.path.lexists(lock)}')
+        return
+    if mode=='--wait-for-exit':
+        with waiting.open('a') as guard:
+            try:
+                fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:
+                return
+            # One waiter for all wallpaper changes. Read the newest palette at exit.
+            while os.path.lexists(lock):
+                time.sleep(0.5)
+            sync(config)
+    elif os.path.lexists(lock):
+        want,actual=status(config)
+        if want==actual:return
+        subprocess.Popen([sys.executable,os.path.realpath(__file__),'--wait-for-exit'],
+            stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+            start_new_session=True,close_fds=True)
+        return
+    else:
+        sync(config)
+    want,actual=status(config)
+    if actual!=want:
+        print(f'Helium did not accept the pending color: {want}, saved {actual}',file=sys.stderr)
+
+if __name__ == '__main__':
+    mode=sys.argv[1] if len(sys.argv)==2 and sys.argv[1] in ('--status','--sync-only','--wait-for-exit') else 'launch'
+    try:
+        apply(Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config'),mode)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print('Helium color unchanged:',type(e).__name__,file=sys.stderr)
+    if mode=='launch':
+        os.execv('/usr/bin/helium-browser',['helium-browser',*sys.argv[1:]])

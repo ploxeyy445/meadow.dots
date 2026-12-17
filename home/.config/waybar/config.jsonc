@@ -1,0 +1,89 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 34,
+  "margin-top": 6,
+  "margin-left": 10,
+  "margin-right": 10,
+  "spacing": 0,
+  "modules-left": [
+    "custom/leaf",
+    "mango/workspaces"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "custom/cpucat",
+    "memory",
+    "pulseaudio",
+    "network",
+    "battery",
+    "tray",
+    "custom/power"
+  ],
+  "mango/workspaces": {
+    "format": "{icon}",
+    "on-click": "activate",
+    "hide-empty": true,
+    "format-icons": {
+      "active": "●",
+      "default": "•",
+      "empty": "•",
+      "urgent": "•"
+    },
+    "persistent-workspaces": {
+      "*": 4
+    }
+  },
+  "clock": {
+    "format": "{:%a %H:%M}",
+    "tooltip": false
+  },
+  "pulseaudio": {
+    "format": "vol {volume}%",
+    "format-muted": "muted",
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "scroll-step": 5
+  },
+  "network": {
+    "format-wifi": "wifi {signalStrength}%",
+    "format-ethernet": "wired",
+    "format-disconnected": "offline",
+    "tooltip-format-wifi": "Wi-Fi signal: {signalStrength}%",
+    "tooltip-format-ethernet": "Wired connection"
+  },
+  "battery": {
+    "states": {
+      "warning": 25,
+      "critical": 12
+    },
+    "format": "bat {capacity}%",
+    "format-charging": "chg {capacity}%",
+    "format-plugged": "ac {capacity}%"
+  },
+  "tray": {
+    "icon-size": 14,
+    "spacing": 8
+  },
+  "reload_style_on_change": true,
+  "memory": {
+    "interval": 3,
+    "format": "ram {percentage}%",
+    "tooltip-format": "{used:.1f} / {total:.1f} GiB"
+  },
+  "custom/leaf": {
+    "format": "",
+    "tooltip": false
+  },
+  "custom/power": {
+    "format": "",
+    "tooltip-format": "Power menu",
+    "on-click": "@HOME@/.config/waybar/power-menu.sh"
+  },
+  "custom/cpucat": {
+    "exec": "@HOME@/.config/waybar/scripts/waycat.py",
+    "restart-interval": 3,
+    "tooltip": false
+  }
+}

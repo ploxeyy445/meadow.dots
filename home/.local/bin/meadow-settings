@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+app="$HOME/.local/share/meadow-settings"
+if [[ $# -gt 0 ]]; then
+    exec "$app/legacy-picker" "$@"
+fi
+timeout 1s swaync-client --skip-wait --close-panel >/dev/null 2>&1 || true
+export QT_QUICK_CONTROLS_STYLE=Basic
+exec flock --nonblock --close "${XDG_RUNTIME_DIR:?}/meadow-settings.lock" "$app/panel"

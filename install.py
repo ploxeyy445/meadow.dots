@@ -70,7 +70,7 @@ if args.restore:
 
 if os.environ.get('XDG_CONFIG_HOME', str(home/'.config')) != str(home/'.config'):
     parser.error('Requires the standard ~/.config path.')
-missing = [x for x in 'mango mmsg fuzzel waybar kitty fish fastfetch matugen rofi swaybg bc wl-copy wpctl pamixer'.split() if not shutil.which(x)]
+missing = [x for x in 'mango mmsg fuzzel waybar kitty fish fastfetch matugen rofi swaybg bc wl-copy wpctl pamixer swaync swaync-client g++ pkg-config'.split() if not shutil.which(x)]
 if missing:
     print('Missing commands:', ', '.join(missing))
 if not shutil.which('matugen'):
@@ -86,6 +86,8 @@ with tempfile.TemporaryDirectory() as directory:
         for src in base.rglob('*'):
             if src.is_symlink():
                 raise SystemExit(f'Unexpected link: {src}')
+            if src.name in ('panel','panel.new','bridge.moc') or src.suffix == '.pyc':
+                continue
             if not src.is_file() or '__pycache__' in src.parts:
                 continue
             if src.name=='helium-meadow' and not args.helium:
@@ -95,6 +97,22 @@ with tempfile.TemporaryDirectory() as directory:
             dst.write_text(src.read_text().replace('@HOME@',str(home)))
             dst.chmod(0o755 if src.stat().st_mode & 0o111 else 0o644)
     cfg = stage/'.config'
+    # Compile on this machine. Keep build products in the reversible install plan.
+    panel = stage/'.local/share/meadow-settings'
+    if not shutil.which('g++') or not shutil.which('pkg-config'):
+        raise SystemExit('Install base-devel, qt6-base and qt6-declarative first.')
+    subprocess.run(['sh', str(panel/'build.sh')],check=True)
+    if shutil.which('tic') and shutil.which('infocmp'):
+        info = subprocess.run(['infocmp','-x','-1','xterm-kitty'],capture_output=True,text=True)
+        normal = r'setab=\E[%?%p1%{8}'
+        clear = r'setab=\E[%?%p1%{0}%=%t49%e%p1%{8}'
+        if normal in info.stdout:
+            terminfo = stage/'.local/share/cmatrix/terminfo'
+            terminfo.mkdir(parents=True,exist_ok=True)
+            source = stage/'kitty.src'
+            source.write_text(info.stdout.replace(normal,clear).replace('xterm-kitty|KovIdTTY,','xterm-kitty|Kitty terminal,'))
+            subprocess.run(['tic','-x','-o',str(terminfo),str(source)],check=True)
+
     if not font:
         bar = cfg/'waybar/config.jsonc'
         data=json.loads(bar.read_text())

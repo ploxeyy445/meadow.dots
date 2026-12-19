@@ -10,3 +10,9 @@ __pycache__/
 *.png
 *.jpg
 *.webp
+/home/.local/share/meadow-settings/panel*
+/home/.local/share/meadow-settings/bridge.moc
+/home/.config/meadow/widgets.json
+/home/.config/easyeffects/
+/home/.local/share/easyeffects/
+/home/.local/state/

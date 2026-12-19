@@ -4,7 +4,7 @@
 @define-color text_main @on_surface;
 @define-color sage @primary;
 @define-color sun mix(@secondary, #ffda87, 0.40);
-@define-color petal @tertiary;
+@define-color petal @error;
 
 * {
   font-family: "JetBrainsMono Nerd Font", monospace;
@@ -18,7 +18,7 @@
 }
 
 window#waybar {
-  background: alpha(@pine, 0.65);
+  background: alpha(@pine, 0.70);
   color: @text_main;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
@@ -56,3 +56,8 @@ tooltip label { color: @text_main; padding: 4px 6px; }
   padding: 0 7px;
   color: mix(@on_surface, white, 0.55);
 }
+
+#custom-notifications { padding: 0 8px; color: @secondary; font-size: 14px; }
+#custom-notifications.notification { color: @sage; }
+#custom-notifications.dnd-none, #custom-notifications.dnd-notification { color: @outline; }
+#custom-notifications:hover { color: @sun; }

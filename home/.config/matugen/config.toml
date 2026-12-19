@@ -43,3 +43,21 @@ output_path = "~/.config/Vencord/themes/meadow.theme.css"
 input_path = "~/.config/matugen/templates/helium.txt"
 output_path = "~/.config/matugen/helium-accent"
 post_hook = '@HOME@/.local/bin/helium-meadow --sync-only'
+
+[templates.cava]
+input_path = "~/.config/matugen/templates/cava.theme"
+output_path = "~/.config/cava/themes/meadow"
+post_hook = 'pkill -USR2 -u "$(id -u)" -x cava >/dev/null 2>&1 || true'
+
+[templates.lavat]
+input_path = "~/.config/matugen/templates/lavat.txt"
+output_path = "~/.config/matugen/lavat-colors"
+
+[templates.btop]
+input_path = "~/.config/matugen/templates/btop.theme"
+output_path = "~/.config/btop/themes/meadow.theme"
+
+[templates.swaync]
+input_path = "~/.config/matugen/templates/swaync.css"
+output_path = "~/.config/swaync/colors.css"
+post_hook = 'timeout 2s swaync-client --skip-wait --reload-css >/dev/null 2>&1 || true'

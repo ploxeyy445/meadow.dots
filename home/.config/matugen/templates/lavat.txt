@@ -1,0 +1,1 @@
+{{colors.primary_fixed.default.hex_stripped}} {{colors.primary.default.hex_stripped}}

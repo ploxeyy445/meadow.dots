@@ -1,19 +1,25 @@
 # Meadow
 
-A floating Waybar, leaf prompt and wallpaper-driven colors for MangoWM on Arch Linux. Matugen also colors Kitty, Fish, Fastfetch, Fuzzel and Rofi. The first palette is forest green.
+A MangoWM desktop for Arch Linux with a floating Waybar, SwayNC notification center, Meadow Settings and desktop widgets. Matugen coordinates the wallpaper colors across the desktop and terminal. The first palette is forest green.
+
+Open **Super + N → Settings** or search for **Meadow Settings** in Fuzzel. The ten pages cover appearance, Kitty, Waybar, window spacing, effects, Fuzzel, notifications, widgets, EQ and sound effects. Use **Apply** to save changes or **Revert** to discard pending edits.
 
 ## Install
 
 Start with a working MangoWM session. Use your normal desktop account, a standard ~/.config directory and a home path without spaces. Install these dependencies first.
 
 - MangoWM with mmsg, Waybar with mango/workspaces, Matugen 4, Fuzzel 1.15, Rofi with Wayland support, Kitty, Fish, Fastfetch and swaybg.
-- Python 3.11+, python-gobject, python-cairo, python-pillow, gtk3 and gtk-layer-shell for the wallpaper gallery.
+- SwayNC 0.12 with a systemd user session, plus playerctl for media information.
+- base-devel, pkgconf, qt6-base, qt6-declarative and qt6-wayland. Both preview and install compile the Settings panel in a temporary directory. The repository contains source code only.
+- Python 3.11+, python-gobject, python-cairo, python-pillow, gtk3 and gtk-layer-shell for the wallpaper gallery and widgets.
 - Bash, Git, bc, wl-clipboard, WirePlumber (wpctl), pamixer, procps-ng, util-linux, libnotify and fontconfig.
 - JetBrainsMono Nerd Font, Papirus Dark icons and Bibata Original Classic cursor. ImageMagick provides thumbnails for the Rofi fallback.
 
-Clone this repository and open the checkout. Preview the file list before applying it.
+Preview the file list before applying it.
 
 ```sh
+git clone https://github.com/ploxeyy445/meadow.dots.git
+cd meadow.dots
 python3 install.py
 python3 install.py --apply
 ```
@@ -24,12 +30,35 @@ Add JPG, PNG or WebP files to ~/Pictures/Wallpapers and start a new MangoWM sess
 
 | Shortcut | Action |
 | --- | --- |
+| Super + N | Open notifications. Right-click the Waybar bell to toggle Do Not Disturb |
+| Super + Shift + W | Edit desktop widgets |
+| Super + D | Restore Dwindle on the current workspace |
+| Super + R | Reload MangoWM |
 | Super + Return | Kitty |
 | Super + Space | Fuzzel and calculator |
 | Super + W | Wallpaper gallery |
 | Super + T | Palette picker |
 | Super + Shift + S | Region screenshot with grim and slurp |
 | F6 or Super + F8 | Toggle autoclicker with ydotool and a running ydotoold |
+
+## Notifications and widgets
+
+The installer sets SwayNC as the user D-Bus notification provider. If you already run Dunst, the two services can compete for the same name. To switch from Dunst, run these commands inside MangoWM after installation.
+
+```sh
+systemctl --user mask --now dunst.service
+~/.local/bin/meadow-notifications --apply
+```
+
+The mask is a separate user setting. To return to Dunst, restore the installer backup, stop SwayNC and run `systemctl --user unmask dunst.service` before starting Dunst.
+
+In the widget editor, choose a monitor, add widgets and drag them into place. Adjust scale with **+** and **−**. **Done** saves the layout and **Esc** cancels. The clock, calendar, CPU and RAM meters, music, CAVA visualizer and local image widget are available. Images support fit, fill and an optional frame. The layout and image paths stay in ~/.config/meadow/widgets.json. After updating an existing widget host, save your work and run `~/.local/bin/meadow-widgets restart`.
+
+## Music and terminal visuals
+
+- Install EasyEffects 8, lsp-plugins-lv2, calf, libbs2b, pipewire-pulse and libpulse for the ten-band equalizer and sound effects. Choose a preset and press **Apply** to start playback processing. **Flat** resets EQ gains. **All off** removes additional effects. **Original** appears only if you have your own live_eq output preset. Meadow writes its presets under ~/.local/share/easyeffects/output when used.
+- Install CAVA for the visualizer. It reads the default playback monitor with its own configuration. Terminal CAVA and btop use generated Matugen themes.
+- Optional Fish commands include lavat, cbonsai, pipes.sh, neo-matrix and cmatrix. The installer builds a private cmatrix terminfo entry when the Kitty definition, infocmp and tic are available.
 
 ## Optional features
 
@@ -49,4 +78,4 @@ Run `python3 install.py --restore ~/Backups/meadow-XXXXXXXX` with the actual bac
 
 This is a snapshot. Edit the tracked files under home/ to share changes. Keep @HOME@ placeholders for portability. Pull updates and run the preview again before applying. Reuse your optional flags. Omitting a flag does not uninstall previously copied files.
 
-Run `./test.sh` with dependencies installed to check installation and rollback in a temporary home. The repository excludes wallpapers, screenshots, account data, browser profiles and machine-specific display settings.
+Run `./test.sh` with dependencies installed to check installation, rollback, offscreen Settings rendering, simulated audio control and widgets in a temporary home. The repository excludes wallpapers, screenshots, account data, browser profiles and machine-specific display settings.

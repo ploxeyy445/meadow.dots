@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""SwayNC appearance actions. Keep the normal desktop config files authoritative."""
+import os
+import re
+import subprocess as sp
+import sys
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+home = Path.home()
+kit = home / '.config/kitty/kitty.conf'
+bar = home / '.config/waybar/style.css'
+bin_dir = home / '.local/bin'
+settings = {
+    'terminal': (kit, r'^(background_opacity[ \t]+)([0-9.]+)', 'Kitty transparency', 20),
+    'font': (kit, r'^(font_size[ \t]+)([0-9.]+)', 'Kitty font size', 16),
+    'bar': (bar, r'^(\s*background:\s*alpha\(@pine,\s*)([0-9.]+)', 'Waybar transparency', 35),
+}
+
+def choose(title, pairs, active):
+    labels = [label + ('   ✓' if key == active else '') for key, label in pairs]
+    index = next((i for i, (key, _) in enumerate(pairs) if key == active), 0)
+    result = sp.run(['fuzzel', '--dmenu', '--only-match', '--index',
+                     '--prompt', title + '  ', '--placeholder=',
+                     '--select-index', str(index), '--lines', str(min(8,len(labels)))],
+                    input='\n'.join(labels)+'\n', text=True, stdout=sp.PIPE)
+    if result.returncode or not result.stdout.strip():
+        raise SystemExit(0)
+    return pairs[int(result.stdout)][0]
+
+def change(action):
+    path, pattern, title, default = settings[action]
+    original = path.read_text()
+    matches = list(re.finditer(pattern, original, re.M))
+    if len(matches) != 1 or path.is_symlink():
+        raise ValueError('Expected one setting in ' + str(path))
+    match = matches[0]
+    raw = float(match[2])
+    font = action == 'font'
+    active = raw if font else round(100 - 100 * raw, 2)
+    values = range(10,25) if font else range(0, 71, 5)
+    pairs = []
+    for n in sorted(set(values) | {active}):
+        label = f'{n:g} pt' if font else f'{n:g}%'
+        if n == default:
+            label += '   default'
+        elif n == 0:
+            label += '   opaque'
+        pairs.append((n,label))
+    value = choose(title, pairs, active)
+    if value == active:
+        return
+    text = f'{value:.1f}' if font else f'{1 - value/100:.2f}'
+    updated = original[:match.start(2)] + text + original[match.end(2):]
+    with NamedTemporaryFile('w', dir=path.parent, delete=False) as out:
+        tmp = Path(out.name)
+        out.write(updated)
+    try:
+        tmp.chmod(path.stat().st_mode & 0o777)
+        if path.read_text() != original:
+            raise ValueError('Config changed while picking')
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+    target, sig = ('kitty','-USR1') if path == kit else ('waybar','-USR2')
+    sp.run(['pkill', sig, '-u', str(os.getuid()), '-x', target])
+
+def main(action):
+    try:
+        sp.run(['swaync-client','--skip-wait','--close-panel'], timeout=1)
+    except sp.TimeoutExpired:
+        pass
+    if action == 'wallpaper':
+        sp.run([bin_dir/'wallpaper'], check=True)
+    elif action == 'theme':
+        state = home/'.local/state/themepicker/current'
+        current = state.read_text().strip() if state.exists() else 'wallpaper'
+        theme = choose('Theme', [('wallpaper','Wallpaper colors'),('light purple','Light purple'),
+                                 ('black and white','Black and white')], current)
+        sp.run([bin_dir/'themepicker',theme],check=True)
+    else:
+        change(action)
+
+if __name__ == '__main__':
+    try:
+        main(sys.argv[1])
+    except (OSError, ValueError, sp.CalledProcessError) as error:
+        sp.run(['notify-send','Settings','Could not apply the change. Reopen Settings to retry.'])
+        raise SystemExit(str(error))

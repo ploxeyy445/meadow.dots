@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -eu
+mode=${1:---start}
+
+# On the first switch, release the old notification name before reloading units.
+if [[ "$mode" == --apply ]]; then
+    systemctl --user stop dunst.service 2>/dev/null || true
+    systemctl --user daemon-reload
+fi
+if ! systemctl --user is-active --quiet swaync.service; then
+    systemctl --user import-environment WAYLAND_DISPLAY
+    systemctl --user start swaync.service
+fi
+case "$mode" in
+    --apply)
+        mmsg dispatch reload_config
+        pkill -USR2 -u "$(id -u)" -x waybar || true
+        exec swaync-client --open-panel ;;
+    --toggle)
+        # Reload edited panel settings once, before the next toggle.
+        stamp="${XDG_RUNTIME_DIR:?}/meadow-swaync-settings"
+        if [[ "$HOME/.config/swaync/config.json" -nt "$stamp" || "$HOME/.config/swaync/style.css" -nt "$stamp" ]]; then
+            swaync-client --reload-config && swaync-client --reload-css && touch "$stamp"
+        fi
+        exec swaync-client --toggle-panel ;;
+    --dnd) exec swaync-client --toggle-dnd ;;
+esac

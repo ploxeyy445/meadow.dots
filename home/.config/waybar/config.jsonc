@@ -20,6 +20,7 @@
     "network",
     "battery",
     "tray",
+    "custom/notifications",
     "custom/power"
   ],
   "mango/workspaces": {
@@ -85,5 +86,26 @@
     "exec": "@HOME@/.config/waybar/scripts/waycat.py",
     "restart-interval": 3,
     "tooltip": false
+  },
+  "custom/notifications": {
+    "exec": "swaync-client --subscribe-waybar",
+    "return-type": "json",
+    "format": "{icon}",
+    "format-icons": {
+      "none": "",
+      "notification": "<sup> •</sup>",
+      "dnd-none": "",
+      "dnd-notification": "<sup> •</sup>",
+      "inhibited-none": "",
+      "inhibited-notification": "<sup> •</sup>",
+      "dnd-inhibited-none": "",
+      "dnd-inhibited-notification": "<sup> •</sup>",
+      "default": ""
+    },
+    "on-click": "@HOME@/.local/bin/meadow-notifications --toggle",
+    "on-click-right": "@HOME@/.local/bin/meadow-notifications --dnd",
+    "exec-on-event": false,
+    "restart-interval": 3,
+    "tooltip": true
   }
 }

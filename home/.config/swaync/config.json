@@ -1,0 +1,63 @@
+{
+  "$schema": "/etc/xdg/swaync/configSchema.json",
+  "positionX": "right",
+  "positionY": "top",
+  "control-center-layer": "top",
+  "control-center-exclusive-zone": true,
+  "control-center-margin-top": 8,
+  "control-center-margin-right": 10,
+  "control-center-margin-bottom": 10,
+  "control-center-width": 390,
+  "control-center-height": -1,
+  "fit-to-screen": false,
+  "notification-window-width": 374,
+  "timeout": 6,
+  "timeout-low": 4,
+  "timeout-critical": 0,
+  "relative-timestamps": true,
+  "transition-time": 160,
+  "notification-grouping": true,
+  "hide-on-clear": false,
+  "hide-on-action": true,
+  "text-empty": "All caught up",
+  "widgets": [
+    "title",
+    "dnd",
+    "volume",
+    "menubar",
+    "mpris",
+    "notifications"
+  ],
+  "widget-config": {
+    "title": {
+      "text": "  Notifications",
+      "clear-all-button": true,
+      "button-text": "Clear all"
+    },
+    "dnd": {
+      "text": "Do not disturb"
+    },
+    "volume": {
+      "label": " ",
+      "show-per-app": false
+    },
+    "mpris": {
+      "autohide": true,
+      "show-album-art": "when-available"
+    },
+    "notifications": {
+      "vexpand": false
+    },
+    "menubar": {
+      "buttons#settings": {
+        "position": "left",
+        "actions": [
+          {
+            "label": "  Settings  ",
+            "command": "@HOME@/.local/bin/meadow-settings"
+          }
+        ]
+      }
+    }
+  }
+}

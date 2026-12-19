@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Meadow Settings
+Comment=Change colors, wallpaper, Kitty and Waybar
+Exec=@HOME@/.local/bin/meadow-settings
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=Appearance;Theme;Terminal;Transparency;Wallpaper;

@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT
+export QT_FORCE_STDERR_LOGGING=1
 export HOME="$sandbox/testuser"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache" XDG_DATA_HOME="$HOME/.local/share" XDG_STATE_HOME="$HOME/.local/state"
 mkdir -p "$HOME/.config/kitty"
@@ -49,3 +50,29 @@ for p in ['../.local/share/meadow-picker/picker.py','../.local/bin/helium-meadow
     compile(Path(p).read_text(),p,'exec')
 PY
 echo "Preview, install, repeat install, restore, optional files and config checks passed."
+python3 - <<'PY'
+import json,gi
+from pathlib import Path
+gi.require_version('Gtk','4.0')
+from gi.repository import Gtk
+errors=[]
+provider=Gtk.CssProvider()
+provider.connect('parsing-error',lambda p,s,e: errors.append(str(e)))
+provider.load_from_path(str(Path('swaync/style.css').resolve()))
+assert not errors,errors
+conf=json.load(open('swaync/config.json'))
+command=conf['widget-config']['menubar']['buttons#settings']['actions'][0]['command']
+assert Path(command)==Path.home()/'.local/bin/meadow-settings'
+assert Path(command).is_file()
+PY
+for file in fish/functions/*.fish; do fish -n "$file"; done
+cd "$HOME/.local/share/meadow-settings"
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+timeout 10 ./panel --preview "$sandbox/page"
+test -s "$sandbox/page9.png"
+bash check.sh
+bash check_eq.sh
+cd ../meadow-widgets
+python3 check.py
+python3 check_image.py
+if command -v cava >/dev/null; then python3 check_audio.py; fi

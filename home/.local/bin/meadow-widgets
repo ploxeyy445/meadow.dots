@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+app="$HOME/.local/share/meadow-widgets/widgets.py"
+if [ "${1:-}" = restart ]; then
+    # Only stop a running instance of our own widget host.
+    python3 - "$app" <<'PY'
+from pathlib import Path
+import os,sys,time,signal
+for proc in Path('/proc').glob('[0-9]*'):
+    try:
+        if proc.stat().st_uid!=os.getuid(): continue
+        cmd=(proc/'cmdline').read_bytes().split(b'\0')
+        if len(cmd)<3 or cmd[1]!=os.fsencode(sys.argv[1]) or not os.path.basename(cmd[0]).startswith(b'python3'): continue
+        pid=int(proc.name)
+        os.kill(pid,signal.SIGTERM)
+        for _ in range(40):
+            if not proc.exists() or not (proc/'cmdline').read_bytes(): break
+            time.sleep(.05)
+    except (PermissionError,FileNotFoundError,ProcessLookupError): pass
+PY
+    mkdir -p "$HOME/.local/state/meadow"
+    nohup python3 "$app" restore </dev/null >"$HOME/.local/state/meadow/widgets.log" 2>&1 &
+    exit 0
+fi
+exec python3 "$app" "$@"

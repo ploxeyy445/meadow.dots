@@ -4,28 +4,55 @@
 DIR="$HOME/Pictures/Wallpapers"
 CACHE="$HOME/.cache/wallpaper-thumbs"
 STATE="$HOME/.local/state/wallpaper/current"
-mkdir -p "$CACHE" "$(dirname "$STATE")"
+mkdir -p "$DIR" "$CACHE" "$(dirname "$STATE")"
 
-# ---------- collect images ----------
-mapfile -d '' FILES < <(find "$DIR" -type d -iname screenshots -prune -o -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -print0 | sort -z)
-if [ ${#FILES[@]} -eq 0 ]; then
-  echo "no images in $DIR" >&2
-  command -v notify-send >/dev/null && notify-send "wallpaper" "no images in $DIR"
-  exit 1
-fi
+youtube_wall() {
+  local url=${1:-} cover
+  if [[ -z $url ]]; then
+    url=$(fuzzel --dmenu --prompt-only="YouTube URL  ❯ " --width=62) || return 0
+    [[ -n $url ]] || return 0
+  fi
+  cover=$(python3 "$HOME/.local/share/meadow-picker/youtube.py" "$url") || return 1
+  set_wall "$cover"
+}
 
-# ---------- set the wallpaper ----------
 set_wall() {
   [ -f "$1" ] || return 1
-  local old
-  old=$(pgrep -u "$(id -u)" -x swaybg)
-  swaybg -i "$1" -m fill >/dev/null 2>&1 &
-  disown
-  sleep 0.4
+  local old pid video="${1%.*}.mkv"
+  old=$(pgrep -u "$UID" -x 'swaybg|mpvpaper')
+  if [[ ${1%/*} == "$DIR/YouTube" && -s $video ]]; then
+    mpvpaper -o "no-audio loop-file=inf hwdec=auto-safe panscan=1" ALL "$video" </dev/null >/dev/null 2>&1 &
+    pid=$!
+    sleep 0.8
+    if ! kill -0 "$pid" 2>/dev/null; then
+      notify-send "Wallpaper" "Video playback failed. Using the still preview."
+      pid=
+    fi
+  fi
+  if [[ -z $pid ]]; then
+    swaybg -i "$1" -m fill </dev/null >/dev/null 2>&1 &
+    pid=$!
+    sleep 0.4
+    kill -0 "$pid" 2>/dev/null || return 1
+  fi
+  disown "$pid" 2>/dev/null || :
   [ -n "$old" ] && kill $old 2>/dev/null
   echo "$1" > "$STATE"
   "$HOME/.local/bin/themepicker" wallpaper
 }
+
+if [[ ${1:-} == youtube ]]; then
+  youtube_wall "${2:-}"
+  exit $?
+fi
+
+# ---------- collect images ----------
+mapfile -d '' FILES < <(find "$DIR" -type d -iname screenshots -prune -o -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -print0 | sort -z)
+if [[ ${#FILES[@]} -eq 0 && ${1:-} =~ ^(random|restore|rofi)$ ]]; then
+  echo "no images in $DIR" >&2
+  command -v notify-send >/dev/null && notify-send "wallpaper" "no images in $DIR"
+  exit 1
+fi
 
 case "${1:-}" in
   set)
@@ -52,6 +79,10 @@ if [[ ${1:-} != rofi ]]; then
   flock -n 9 || exit 0
   if selected=$(python3 "$HOME/.local/share/meadow-picker/picker.py"); then
     exec 9>&-
+    if [[ $selected == :youtube ]]; then
+      youtube_wall
+      exit $?
+    fi
     if [[ -n "$selected" && "$selected" == "$DIR/"* && -f "$selected" ]]; then
       set_wall "$selected"
       exit $?

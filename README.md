@@ -11,7 +11,7 @@ Start with a working MangoWM session. Use your normal desktop account, a standar
 - MangoWM with mmsg, Waybar with mango/workspaces, Matugen 4, Fuzzel 1.15, Rofi with Wayland support, Kitty, Fish, Fastfetch and swaybg.
 - SwayNC 0.12 with a systemd user session, plus playerctl for media information.
 - base-devel, pkgconf, qt6-base, qt6-declarative and qt6-wayland. Both preview and install compile the Settings panel in a temporary directory. The repository contains source code only.
-- Python 3.11+, python-gobject, python-cairo, python-pillow, gtk3 and gtk-layer-shell for the wallpaper gallery and widgets.
+- Python 3.12+, python-gobject, python-cairo, python-pillow, gtk3 and gtk-layer-shell for the wallpaper gallery and widgets.
 - Bash, Git, bc, wl-clipboard, WirePlumber (wpctl), pamixer, procps-ng, util-linux, libnotify and fontconfig.
 - JetBrainsMono Nerd Font, Papirus Dark icons and Bibata Original Classic cursor. ImageMagick provides thumbnails for the Rofi fallback.
 
@@ -26,7 +26,15 @@ python3 install.py --apply
 
 The installer copies files, including your shell config, and backs up conflicts under ~/Backups/meadow-*. It refuses symlinked destinations. It does not install packages or change your login shell. Keep the backup location printed by the installer.
 
-Add JPG, PNG or WebP files to ~/Pictures/Wallpapers and start a new MangoWM session. The picker skips Screenshots folders. Choosing a wallpaper replaces your user's running swaybg instances and regenerates colors. Avoid running multiple wallpaper managers.
+Add JPG, PNG or WebP files to ~/Pictures/Wallpapers and start a new MangoWM session. The picker skips Screenshots folders. Choosing a wallpaper replaces your user's running swaybg and mpvpaper instances and regenerates colors. Avoid running multiple wallpaper managers.
+
+### YouTube wallpapers
+
+Install `yt-dlp`, `deno`, `ffmpeg` and `mpvpaper` for video wallpapers. Open **Super + W → YouTube**, paste a recorded video or Shorts link and press Enter. You can also run `~/.local/bin/wallpaper youtube` to open the prompt.
+
+The picker requests the first five minutes at up to 1080p. Shorter videos loop in full. Playback is muted on all monitors. Matugen uses a still frame for its palette. Pick a regular image to stop playback.
+
+The clip and preview stay in `~/Pictures/Wallpapers/YouTube` for offline use. Keep the MKV and JPG together. If an import fails, check `~/.local/state/wallpaper/youtube.log`.
 
 | Shortcut | Action |
 | --- | --- |

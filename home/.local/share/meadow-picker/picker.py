@@ -213,6 +213,9 @@ class Picker:
     def action(self,key):
         p=self.selected
         if key=='close': Gtk.main_quit()
+        elif key=='youtube':
+            self.result=':youtube'
+            Gtk.main_quit()
         elif key=='saved':
             self.only=not self.only
             self.filter(p)
@@ -294,6 +297,7 @@ class Picker:
         text(c,'',44,50,22,accent,mono=True)
         text(c,'Wallpapers',80,50,22,white,True)
         btn('saved',248,28,132,'' if self.only else '','Favorites',self.only)
+        btn('youtube',392,28,128,'','YouTube')
         box(c,w-418,28,318,44,22,dark,.87);c.new_path()
         text(c,'',w-394,50,15,muted,center=True,mono=True)
         text(c,self.query or 'Type to search',w-372,50,14,white if self.query else muted,limit=228)
@@ -309,6 +313,7 @@ class Picker:
         text(c,title,44,bar-10,23,white,True,limit=w-450)
         meta=[f'{self.idx+1} / {n}']
         if full:meta.append('%d × %d'%full[2])
+        if p.parent==root/'YouTube' and p.with_suffix('.mkv').is_file():meta.append('Video loop')
         if p==self.current:meta.append('Current')
         if (p,self.width) in self.bad:meta.append('Preview unavailable')
         elif not full:meta.append('Loading…')

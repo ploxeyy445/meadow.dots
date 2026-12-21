@@ -2,6 +2,9 @@
 
 A MangoWM desktop for Arch Linux with a floating Waybar, SwayNC notification center, Meadow Settings and desktop widgets. Matugen coordinates the wallpaper colors across the desktop and terminal. The first palette is forest green.
 
+> [!NOTE]
+> This project was almost entirely vibe-coded.
+
 Open **Super + N → Settings** or search for **Meadow Settings** in Fuzzel. The ten pages cover appearance, Kitty, Waybar, window spacing, effects, Fuzzel, notifications, widgets, EQ and sound effects. Use **Apply** to save changes or **Revert** to discard pending edits.
 
 ## Install

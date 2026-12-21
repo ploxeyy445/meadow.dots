@@ -6,10 +6,44 @@ CACHE="$HOME/.cache/wallpaper-thumbs"
 STATE="$HOME/.local/state/wallpaper/current"
 mkdir -p "$DIR" "$CACHE" "$(dirname "$STATE")"
 
+youtube_prompt() {
+  local log="${STATE%/*}/youtube-prompt.log" url status
+  local -a opts=(--dmenu --lines=0 --prompt="YouTube URL  > " --width=44)
+  if command -v fuzzel >/dev/null; then
+    # Feed an empty list so dmenu accepts typed text without waiting for stdin.
+    if ! fuzzel --check-config "${opts[@]}" </dev/null 2>"$log"; then
+      opts+=(--config=/dev/null)
+    fi
+    if url=$(fuzzel "${opts[@]}" </dev/null 2>"$log"); then
+      printf '%s' "$url"
+      return 0
+    else
+      status=$?
+    fi
+    # Escape is a clean cancellation. Do not open a second prompt.
+    if [[ $status == 2 ]] || [[ $status == 1 && ! -s $log ]]; then
+      return 0
+    fi
+  else
+    echo 'Fuzzel is missing from PATH.' >"$log"
+  fi
+  cat "$log" >&2
+  if command -v rofi >/dev/null; then
+    if url=$(rofi -no-config -dmenu -p "YouTube URL" </dev/null 2>>"$log"); then
+      printf '%s' "$url"
+      return 0
+    elif [[ $? == 1 ]]; then
+      return 0
+    fi
+  fi
+  notify-send "Wallpaper" "Could not open the URL prompt. Check $log" || :
+  return 1
+}
+
 youtube_wall() {
   local url=${1:-} cover
   if [[ -z $url ]]; then
-    url=$(fuzzel --dmenu --prompt-only="YouTube URL  ❯ " --width=62) || return 0
+    url=$(youtube_prompt) || return 1
     [[ -n $url ]] || return 0
   fi
   cover=$(python3 "$HOME/.local/share/meadow-picker/youtube.py" "$url") || return 1

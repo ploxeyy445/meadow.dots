@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 Window {
     id: win
@@ -31,11 +32,13 @@ Window {
     property color accent: colors.primary || "#abd28f"
     property color muted: Qt.tint(base, Qt.alpha(ink,0.69))
     property color card: Qt.tint(base,Qt.alpha(ink,0.055))
+    property color panelTint: Qt.alpha(ink, 0.065)
     property color edge: Qt.alpha(ink,0.11)
-    property var titles: ["Appearance", "Terminal", "Waybar", "Windows", "Effects", "Launcher", "Notifications", "Widgets", "Equalizer", "Sound effects"]
-    property var icons: ["󰏘", "", "󰍹", "", "", "", "", "", "", ""]
+    property var titles: ["Appearance", "Terminal", "Waybar", "Windows", "Effects", "Launcher", "Notifications", "Widgets", "Equalizer", "Sound effects", "Fastfetch"]
+    property var icons: ["󰏘", "", "󰍹", "", "", "", "", "", "", "", ""]
     property int pageCount: titles.length
     property var edits: ({})
+    function supported(key) { return !(original.unavailable || []).includes(key) }
     function val(key) { return edits[key] ?? original[key] ?? 0 }
     function updateValue(key, value) {
         let copy=Object.assign({},edits)
@@ -97,11 +100,13 @@ Window {
         return edits
     }
     property bool changed: Object.keys(dirty).length > 0
+    property bool validLogo: !dirty.logo || dirty.logo.kind!=="ascii" || (art.text.trim().length>0 && art.text.length<=12000 && !/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(art.text))
     property bool busy: task.length > 0
     function reset() {
         eqTitle=original.audio?.selected || ""
         fx=original.audio?.effects || [0,0,0,0]
         eqValues=(eqChoices[eqTitle] || eqChoices.Flat || []).slice()
+        logoPage.load()
         edits=({}); theme=original.theme; terminal=original.terminal
         fontSize=original.font; bar=original.bar; note=""
     }
@@ -125,7 +130,7 @@ Window {
         }
     }
     Shortcut { sequence: "Escape"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+S"; enabled: win.changed && !win.busy; onActivated: win.run("apply") }
+    Shortcut { sequence: "Ctrl+S"; enabled: win.changed && win.validLogo && !win.busy; onActivated: win.run("apply") }
     component LabelText: Text {
         color: win.ink
         font.family: "JetBrainsMono Nerd Font"
@@ -170,7 +175,7 @@ Window {
         property real step: 1
         signal adjust(real n)
         width: parent.width; height: 74
-        radius: 15; color: win.card
+        radius: 15; color: win.panelTint
         LabelText { x: 18; y: 9; text: setting.heading; font.weight: Font.DemiBold }
         LabelText { anchors.right: parent.right; anchors.rightMargin: 18; y: 9
             text: setting.amount+setting.unit; color: win.accent; font.family: "JetBrainsMono Nerd Font" }
@@ -194,14 +199,14 @@ Window {
     }
     Rectangle {
         anchors.fill: parent
-        radius: 24; color: win.base; border.color: win.edge
+        radius: 24; color: Qt.alpha(win.base, 0.80); border.color: win.edge
         MouseArea { anchors.fill: parent; onPressed: win.startSystemMove() }
         Rectangle {
-            x: 9; y: 9; width: 201; height: parent.height-18; radius: 18; color: win.card
+            x: 9; y: 9; width: 201; height: parent.height-18; radius: 18; color: win.panelTint
             Glyph { x: 21; y: 21; text: ""; color: win.accent; font.pixelSize: 24 }
             LabelText { x: 58; y: 20; text: "Settings"; font.pixelSize: 21; font.bold: true }
             Column {
-                x: 10; y: 67; spacing: 3
+                x: 10; y: 62; spacing: 2
                 Repeater {
                     model: win.titles
                     delegate: Button {
@@ -209,7 +214,7 @@ Window {
                         required property int index
                         required property string modelData
                         property bool selected: win.page===index
-                        width: 181; height: 36
+                        width: 181; height: Math.min(36,Math.floor((win.height-137)/11))
                         onClicked: win.page=index
                         background: Rectangle {
                             color: nav.selected?Qt.alpha(win.accent,0.18):nav.hovered?win.edge:"transparent"
@@ -309,7 +314,7 @@ Window {
                                 width: (parent.width-24)/3; height: 109
                                 onClicked: win.theme=win.palettes[index]
                                 background: Rectangle {
-                                    radius: 15; color: tile.picked?Qt.alpha(win.accent,0.11):tile.hovered?win.edge:win.card
+                                    radius: 15; color: tile.picked?Qt.alpha(win.accent,0.11):tile.hovered?win.edge:win.panelTint
                                     border.color: tile.picked||tile.visualFocus?win.accent:"transparent"
                                 }
                                 contentItem: Item {
@@ -333,13 +338,15 @@ Window {
                 Column {
                     y: hero.height+19; width: parent.width; spacing: 12; visible: win.page!==0
                     ValueRow {
+                        enabled: win.supported(win.page===1?"terminal":"bar")
+                        opacity: enabled?1:0.45
                         heading: win.page===1?"Terminal transparency":"Bar transparency"
                         amount: win.page===1?win.terminal:win.bar
                         onAdjust: n=>{ if(win.page===1) win.terminal=n; else win.bar=n }
                     }
-                    ValueRow { visible: win.page===1; heading: "Font size"; amount: win.fontSize; unit: " pt"
+                    ValueRow { visible: win.page===1; enabled: win.supported("font"); opacity: enabled?1:0.45; heading: "Font size"; amount: win.fontSize; unit: " pt"
                         low: 10; high: 24; step: 0.5; onAdjust: n=>win.fontSize=n }
-                    ValueRow { visible: win.page===2; heading: "Corner radius"; amount: win.val("barRadius"); unit: " px"; high: 20; onAdjust: n=>win.updateValue("barRadius",n) }
+                    ValueRow { visible: win.page===2; enabled: win.supported("barRadius"); opacity: enabled?1:0.45; heading: "Corner radius"; amount: win.val("barRadius"); unit: " px"; high: 20; onAdjust: n=>win.updateValue("barRadius",n) }
                 }
             }
             Column {
@@ -391,6 +398,8 @@ Window {
                         id: row
                         required property var modelData
                         property string keyName: modelData[0]
+                        enabled: win.supported(keyName)
+                        opacity: enabled?1:0.45
                         property bool toggle: modelData.length===3
                         width: parent.width; height: win.page===4 ? 65 : 62
                         ValueRow {
@@ -412,7 +421,7 @@ Window {
                             Accessible.checked: active
                             onClicked: win.updateValue(row.keyName,active?0:1)
                             background: Rectangle {
-                                radius: 15; color: flip.hovered?win.edge:win.card
+                                radius: 15; color: flip.hovered?win.edge:win.panelTint
                                 border.color: flip.visualFocus?win.accent:"transparent"
                             }
                             contentItem: Item {
@@ -536,7 +545,7 @@ Window {
                 }
                 Rectangle {
                     width: parent.width; height: main.height-251
-                    color: win.card; radius: 18
+                    color: win.panelTint; radius: 18
                     Row {
                         anchors.fill: parent; anchors.margins: 12
                         Repeater {
@@ -601,13 +610,123 @@ Window {
                           "Adjust any band to make a custom preset. Flat removes all EQ boosts and cuts."
                 }
             }
+            Item {
+                id: logoPage
+                y: 54; width: parent.width; height: parent.height-112
+                visible: win.page===10
+                enabled: win.ready && !win.busy && !!win.original.logo?.kind
+                property string kind: "default"
+                property string imageUrl: ""
+                property int columns: 28
+                property bool loading: false
+                property bool picture: kind==="image"
+                function load() {
+                    loading=true
+                    let logo=win.original.logo || {}
+                    kind=logo.kind || "default"
+                    art.text=logo.text || ""
+                    imageUrl=logo.image || ""
+                    columns=logo.size || 28
+                    loading=false
+                }
+                function sync() {
+                    if(loading || !win.ready) return
+                    let old=win.original.logo || {}
+                    let same=kind===old.kind && (picture ? imageUrl===old.image && columns===old.size : art.text===old.text)
+                    let value=picture ? {kind:kind,image:imageUrl,size:columns} : {kind:kind,text:art.text}
+                    win.updateValue("logo",same ? old : value)
+                    win.note=""
+                }
+                function useText(t) {
+                    loading=true
+                    art.text=t
+                    kind=t===win.original.logo?.defaultText ? "default" : "ascii"
+                    loading=false
+                    sync()
+                }
+                function getInput(url) {
+                    let data=backend.logoInput(url)
+                    if(data.image) {
+                        kind="image"; imageUrl=data.image; sync()
+                    } else if(data.text && data.text.trim()) {
+                        useText(data.text)
+                    } else win.note="Paste text or a supported image"
+                }
+                FileDialog {
+                    id: chooseLogo
+                    title: "Choose a Fastfetch logo"
+                    nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif)", "All files (*)"]
+                    onAccepted: logoPage.getInput(selectedFile)
+                }
+                Row {
+                    spacing: 7
+                    Action { text: "Paste"; filled: true; onClicked: logoPage.getInput("") }
+                    Action { text: "Choose image"; onClicked: chooseLogo.open() }
+                    Action { text: "New ASCII"; onClicked: {logoPage.useText("");art.forceActiveFocus()} }
+                    Action { text: "Restore original"; quiet: true; onClicked: logoPage.useText(win.original.logo.defaultText) }
+                }
+                Rectangle {
+                    y: 52; width: parent.width; height: parent.height-128; radius: 16
+                    color: Qt.alpha(win.base,0.76)
+                    border.color: art.activeFocus && !logoPage.picture ? win.accent : win.edge
+                    ScrollView {
+                        anchors.fill: parent; anchors.margins: 13; clip: true
+                        visible: !logoPage.picture
+                        TextArea {
+                            id: art
+                            Keys.onPressed: event => { if(event.matches(StandardKey.Paste)) {event.accepted=true;logoPage.getInput("")} }
+                            wrapMode: TextEdit.NoWrap; textFormat: TextEdit.PlainText
+                            selectByMouse: true; color: win.accent
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13
+                            font.preferShaping: false
+                            selectionColor: win.accent; selectedTextColor: win.base
+                            placeholderText: "Type or paste ASCII art here…"; placeholderTextColor: win.muted
+                            background: Item {}
+                            onTextChanged: {
+                                if(logoPage.loading || !win.ready) return
+                                logoPage.kind=text===win.original.logo?.defaultText ? "default" : "ascii"
+                                logoPage.sync()
+                            }
+                        }
+                    }
+                    Image {
+                        anchors.centerIn: parent; visible: logoPage.picture
+                        width: Math.min(parent.width-32,logoPage.columns*10)
+                        height: parent.height-28; fillMode: Image.PreserveAspectFit
+                        source: visible ? logoPage.imageUrl : ""; mipmap:true; cache:false
+                    }
+                }
+                RowLayout {
+                    visible: logoPage.picture; width: parent.width; height: 36; y: parent.height-68
+                    LabelText { text: "Logo width" }
+                    Slider {
+                        Layout.fillWidth: true; from:8; to:48; stepSize:1; value:logoPage.columns
+                        palette.highlight: win.accent
+                        onMoved: {logoPage.columns=Math.round(value);logoPage.sync()}
+                    }
+                    LabelText { text: logoPage.columns+" columns"; color: win.accent }
+                }
+                LabelText {
+                    visible: !logoPage.picture; y: parent.height-62; color: win.muted
+                    text: art.text.split("\n").length+" lines   ·   "+art.text.length+" characters"
+                }
+                LabelText {
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 5
+                    color: win.muted; font.pixelSize: 12
+                    text: logoPage.picture ? "Apply, then run fastfetch in Kitty to see the image." : "Ctrl+V replaces the logo. Apply, then run fastfetch."
+                }
+                Shortcut {
+                    sequence: "Ctrl+V"; enabled: logoPage.visible && logoPage.enabled
+                    onActivated: logoPage.getInput("")
+                }
+            }
             RowLayout {
                 visible: win.page!==7 || win.changed || win.note!==""
                 anchors.bottom: parent.bottom; width: parent.width; spacing: 8
                 LabelText { Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.WordWrap; color: win.muted; font.pixelSize: 12
-                    text: win.busy?"Working…":win.note && win.note!=="Saved"?win.note:win.changed?"Unsaved changes":win.page>=8 && !win.original.audio?.running?"Apply to start EasyEffects":win.note }
+                    text: win.busy?"Working…":win.page===10 && !win.original.logo?.kind?"Custom Fastfetch config kept. Editor unavailable.":!win.validLogo?"Enter plain text up to 12,000 characters":win.note && win.note!=="Saved"?win.note:win.changed?"Unsaved changes":(win.page===8 || win.page===9) && !win.original.audio?.running?"Apply to start EasyEffects":win.note }
                 Action { text: "Revert"; quiet: true; enabled: win.changed && !win.busy; onClicked: win.reset() }
-                Action { text: "Apply"; filled: true; enabled: win.changed && !win.busy; onClicked: win.run("apply") }
+                Action { text: "Apply"; filled: true; enabled: win.changed && win.validLogo && !win.busy; onClicked: win.run("apply") }
             }
         }
     }

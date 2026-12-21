@@ -8,17 +8,50 @@ export HOME="$sandbox/testuser"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache" XDG_DATA_HOME="$HOME/.local/share" XDG_STATE_HOME="$HOME/.local/state"
 mkdir -p "$HOME/.config/kitty"
 echo '# personal' > "$HOME/.config/kitty/kitty.conf"
+mkdir -p "$HOME/.config/fastfetch"
+echo '{"logo":"small","modules":["os"]}' > "$HOME/.config/fastfetch/config.jsonc"
 python3 install.py >/dev/null
 test ! -e "$HOME/.config/mango/config.conf"
 python3 install.py --apply >/dev/null
+grep -qx '# personal' "$HOME/.config/kitty/kitty.conf"
+grep -q '"small"' "$HOME/.config/fastfetch/config.jsonc"
+if grep -q 'templates.fastfetch' "$HOME/.config/matugen/config.toml"; then exit 1; fi
+python3 "$HOME/.local/share/meadow-settings/settings.py" read | python3 -c 'import json,sys; assert "font" in json.load(sys.stdin)["unavailable"]'
 test ! -e "$HOME/.local/bin/helium-meadow"
 test ! -e "$HOME/.config/Vencord"
 python3 install.py --apply | grep 'Already installed'
 python3 install.py --restore "$HOME"/Backups/meadow-* >/dev/null
 grep -qx '# personal' "$HOME/.config/kitty/kitty.conf"
 test ! -f "$HOME/.config/mango/config.conf"
+rm "$HOME/.config/fastfetch/config.jsonc" "$HOME/.config/kitty/kitty.conf"
 python3 install.py --apply --nvim --discord --helium >/dev/null
+panel="$HOME/.local/share/meadow-settings"
+python3 -B - "$panel" <<'PYLOGO'
+import sys
+sys.path.insert(0,sys.argv[1])
+import settings as s
+from PIL import Image
+assert s.logo_state()['kind']=='default'
+image=s.home/'test.png'
+Image.new('RGB',(100,100),'green').save(image)
+s.save({'logo':{'kind':'image','image':image.as_uri(),'size':28}})
+assert s.logo_state()['kind']=='image'
+s.save({'logo':{'kind':'default'}})
+assert s.logo_state()['kind']=='default'
+s.save({'logo':{'kind':'ascii','text':'  $1 custom logo'}})
+assert s.logo_state()['text']=='  $1 custom logo'
+PYLOGO
+sed -i 's/^font_size .*/font_size 13.5/' "$HOME/.config/kitty/kitty.conf"
+echo '/* local palette */' >> "$HOME/.config/waybar/colors.css"
+echo '# stale script' >> "$HOME/.local/bin/meadow-settings"
+python3 install.py --apply --nvim --discord --helium >/dev/null
+cmp home/.local/bin/meadow-settings "$HOME/.local/bin/meadow-settings"
 cd "$HOME/.config"
+grep -qx 'font_size 13.5' kitty/kitty.conf
+grep -q 'local palette' waybar/colors.css
+grep -q 'meadow-logo.txt' fastfetch/config.jsonc
+grep -q 'meadow-logo.txt' matugen/templates/fastfetch.json
+grep -Fq '  $$1 custom logo' fastfetch/meadow-logo.txt
 mango -p -c "$PWD/mango/config.conf"
 fish -n fish/config.fish
 fish -n fish/conf.d/matugen-colors.fish
@@ -69,7 +102,7 @@ for file in fish/functions/*.fish; do fish -n "$file"; done
 cd "$HOME/.local/share/meadow-settings"
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 timeout 10 ./panel --preview "$sandbox/page"
-test -s "$sandbox/page9.png"
+test -s "$sandbox/page10.png"
 bash check.sh
 bash check_eq.sh
 cd ../meadow-widgets

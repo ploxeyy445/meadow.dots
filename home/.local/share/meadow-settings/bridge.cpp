@@ -7,10 +7,16 @@
 #include <QJsonDocument>
 #include <QDir>
 #include <QImage>
+#include <QClipboard>
+#include <QMimeData>
+#include <QTemporaryDir>
+#include <QImageReader>
 
 class Bridge : public QObject {
     Q_OBJECT
     QProcess worker;
+    QTemporaryDir previews;
+    int sequence=0;
 public:
     Bridge() {
         connect(&worker,&QProcess::finished,this,[this](int code,QProcess::ExitStatus status){
@@ -23,6 +29,28 @@ public:
         connect(&worker,&QProcess::errorOccurred,this,[this](QProcess::ProcessError err){
             if(err==QProcess::FailedToStart) emit failure();
         });
+    }
+    Q_INVOKABLE QVariantMap logoInput(QUrl file) {
+        QImage image;
+        if (file.isEmpty()) {
+            auto mime=QGuiApplication::clipboard()->mimeData();
+            if (!mime) return {};
+            if (mime->hasImage()) image=QGuiApplication::clipboard()->image();
+            else if (mime->hasUrls() && !mime->urls().isEmpty() && mime->urls().first().isLocalFile())
+                file=mime->urls().first();
+            else if (mime->hasText()) return {{"text", mime->text()}};
+        }
+        if (file.isLocalFile()) {
+            QImageReader reader(file.toLocalFile());
+            reader.setAutoTransform(true);
+            image=reader.read();
+        }
+        if (image.isNull() || !previews.isValid()) return {};
+        if (image.width()>1024 || image.height()>1024)
+            image=image.scaled(1024,1024,Qt::KeepAspectRatio,Qt::SmoothTransformation);
+        QString path=previews.filePath(QString::number(++sequence)+".png");
+        if (!image.save(path)) return {};
+        return {{"image",QUrl::fromLocalFile(path).toString()}};
     }
     Q_INVOKABLE void run(QString action,QVariantMap values) {
         if(worker.state()!=QProcess::NotRunning) return;

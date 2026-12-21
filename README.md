@@ -5,7 +5,7 @@ A MangoWM desktop for Arch Linux with a floating Waybar, SwayNC notification cen
 > [!NOTE]
 > This project was almost entirely vibe-coded.
 
-Open **Super + N → Settings** or search for **Meadow Settings** in Fuzzel. The ten pages cover appearance, Kitty, Waybar, window spacing, effects, Fuzzel, notifications, widgets, EQ and sound effects. Use **Apply** to save changes or **Revert** to discard pending edits.
+Open **Super + N → Settings** or search for **Meadow Settings** in Fuzzel. The eleven pages cover appearance, Kitty, Waybar, window spacing, effects, Fuzzel, notifications, widgets, EQ, sound effects and the Fastfetch logo. Use **Apply** to save changes or **Revert** to discard pending edits.
 
 ## Install
 
@@ -27,9 +27,17 @@ python3 install.py
 python3 install.py --apply
 ```
 
-The installer copies files, including your shell config, and backs up conflicts under ~/Backups/meadow-*. It refuses symlinked destinations. It does not install packages or change your login shell. Keep the backup location printed by the installer.
+**Existing settings stay in place** on both first install and update. Meadow updates its apps and scripts under `~/.local` and adds missing files under `~/.config` using the repository defaults. It skips existing config files, including your launcher settings, palette, Fastfetch config and logo. It backs up replaced files under `~/Backups/meadow-*`. Keep the backup path printed by the installer.
+
+Meadow does not merge keybindings or startup commands into an existing Mango config. If your shortcuts differ, launch `~/.local/bin/meadow-settings` directly. Controls that depend on missing config fields may be disabled. When adding a Matugen config for the first time, the installer leaves existing output files out of its templates. Existing Matugen rules remain in effect.
+
+To replace conflicting configs with Meadow defaults, preview with `python3 install.py --replace-configs` and review the file list before adding `--apply`. This can replace shell settings, keybindings and themes. The installer does not install packages or change your login shell.
 
 Add JPG, PNG or WebP files to ~/Pictures/Wallpapers and start a new MangoWM session. The picker skips Screenshots folders. Choosing a wallpaper replaces your user's running swaybg and mpvpaper instances and regenerates colors. Avoid running multiple wallpaper managers.
+
+### Fastfetch logo
+
+Open **Settings → Fastfetch** and paste ASCII art or an image with **Ctrl + V**. You can also choose an image file, adjust its width or type your own art. Click **Apply** and run `fastfetch` in Kitty. The editor updates the Meadow Matugen template so the logo survives palette changes. **Restore original** uses the local `fastfetchlogos.txt`. Custom logos stay on your machine. A custom Fastfetch config with comments or a different logo format may not support the editor.
 
 ### YouTube wallpapers
 
@@ -87,6 +95,14 @@ Use the same optional flags for preview and apply.
 
 Run `python3 install.py --restore ~/Backups/meadow-XXXXXXXX` with the actual backup directory. Restore skips files whose contents have changed since installation, including regenerated palettes. Original files remain in the backup's files directory.
 
-This is a snapshot. Edit the tracked files under home/ to share changes. Keep @HOME@ placeholders for portability. Pull updates and run the preview again before applying. Reuse your optional flags. Omitting a flag does not uninstall previously copied files.
+This is a snapshot. Edit the tracked files under home/ to share changes. Keep @HOME@ placeholders for portability. From your clone, update the apps while retaining existing config files with the following commands.
+
+```sh
+git pull --ff-only
+python3 install.py
+python3 install.py --apply
+```
+
+Reuse your optional flags. Omitting a flag does not uninstall previously copied files.
 
 Run `./test.sh` with dependencies installed to check installation, rollback, offscreen Settings rendering, simulated audio control and widgets in a temporary home. The repository excludes wallpapers, screenshots, account data, browser profiles and machine-specific display settings.

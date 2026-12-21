@@ -63,16 +63,91 @@ def palettes(result):
 def read_colors(path):
     return dict(re.findall(r'@define-color (\w+) (#[\da-fA-F]{6})',path.read_text()))
 
+fetch = config/'fastfetch'
+fetch_config = fetch/'config.jsonc'
+fetch_template = config/'matugen/templates/fastfetch.json'
+default_logo = fetch/'fastfetchlogos.txt'
+ascii_logo = fetch/'meadow-logo.txt'
+image_logo = fetch/'meadow-logo.png'
+
+def logo_state():
+    if not fetch_config.is_file() or not default_logo.is_file():
+        return {}
+    config_data=json.loads(fetch_config.read_text())
+    logo=config_data.get('logo',{})
+    if not isinstance(logo,dict):
+        return {}
+    source=Path(logo.get('source',''))
+    original=default_logo.read_text()
+    data={'kind':'default','text':original,'defaultText':original,'image':'','size':28}
+    if source==ascii_logo and source.is_file():
+        data.update(kind='ascii',text=source.read_text().replace('$$','$'))
+    elif source==image_logo and source.is_file():
+        data.update(kind='image',image=source.as_uri()+'?v='+str(source.stat().st_mtime_ns),
+                    size=logo.get('width',28))
+    return data
+
+def prepare_logo(change,old,new):
+    from urllib.parse import urlsplit, unquote
+    kind=change['kind']
+    path={'default':default_logo,'ascii':ascii_logo,'image':image_logo}[kind]
+    options={'type':'file','source':str(path)}
+    if kind=='ascii':
+        text=change['text'].replace('\r\n','\n').expandtabs(4)
+        if not text.strip() or len(text)>12000 or re.search(r'[\x00-\x09\x0b-\x1f\x7f-\x9f]',text):
+            raise ValueError('Use plain text up to 12,000 characters')
+        content=text.replace('$','$$')
+    elif kind=='image':
+        from PIL import Image
+        uri=urlsplit(change['image'])
+        if uri.scheme!='file' or uri.netloc:
+            raise ValueError('Choose a local image')
+        source=Path(unquote(uri.path))
+        width=change['size']
+        if type(width)!=int or not 8<=width<=48:
+            raise ValueError('Invalid logo size')
+        with Image.open(source,formats=['PNG']) as im:
+            im.verify()
+            height=min(18,max(1,round(width*im.height/(2*im.width))))
+            actual=min(width,max(1,round(height*2*im.width/im.height)))
+        options.update(type='kitty-direct',width=actual,height=height)
+        content=source.read_bytes()
+    elif not path.is_file():
+        raise ValueError('Original logo missing')
+    if kind!='default':
+        old[path]=(path.read_bytes() if kind=='image' else path.read_text()) if path.exists() else None
+        new[path]=content
+    for target in (fetch_template,fetch_config):
+        old[target]=target.read_text()
+        data=json.loads(old[target])
+        data.setdefault('logo',{})
+        for key in ('width','height'):
+            data['logo'].pop(key,None)
+        data['logo'].update(options)
+        new[target]=json.dumps(data,ensure_ascii=False,indent=2)+'\n'
+
 def current():
     result = {}
-    for key,(path,_,_,_) in rules.items():
-        raw=field(path.read_text(),key)[2]
-        if key in boolean:
-            result[key]=int(json.loads(raw))
-        elif key in ('terminal','bar'):
-            result[key]=round(100*(1-float(raw)),2)
-        else:
-            result[key]=float(raw)
+    # A user may keep an existing config with missing or ambiguous fields.
+    unavailable=[]
+    for key,(path,pattern,low,_) in rules.items():
+        try:
+            text=path.read_text()
+            raw=field(text,key)[2]
+            if key.startswith('gap_'):
+                vertical,=re.finditer(pattern.replace('horizontal','vertical'),text,re.M)
+            if path==launcher:
+                field(template.read_text(),key)
+            if key in boolean:
+                result[key]=int(json.loads(raw))
+            elif key in ('terminal','bar'):
+                result[key]=round(100*(1-float(raw)),2)
+            else:
+                result[key]=float(raw)
+        except (OSError,ValueError):
+            unavailable.append(key)
+            result[key]=low
+    result['unavailable']=unavailable
     state = home/'.local/state'
     picture = state/'wallpaper/current'
     theme = state/'themepicker/current'
@@ -82,23 +157,31 @@ def current():
     result['colors'] = read_colors(bar.parent/'colors.css')
     result['palettes'] = palettes(result)
     result["audio"]=audio_eq.state()
+    try:
+        result['logo']=logo_state()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        result['logo']={}
     return result
 
 def replace(path,text):
     if path.is_symlink():
         raise ValueError('Linked config')
-    with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False) as f:
+    with tempfile.NamedTemporaryFile('wb' if isinstance(text,bytes) else 'w',dir=path.parent,delete=False) as f:
         tmp=Path(f.name)
         f.write(text)
     try:
-        tmp.chmod(path.stat().st_mode & 0o777)
+        if path.exists(): tmp.chmod(path.stat().st_mode & 0o777)
         tmp.replace(path)
     finally:
         tmp.unlink(missing_ok=True)
 
+def as_bytes(value):
+    return value.encode() if isinstance(value,str) else value
+
 def save(changes):
     changes=dict(changes)
     theme=changes.pop('theme',None)
+    logo=changes.pop('logo',None)
     if theme is not None and theme not in themes:
         raise ValueError('Unknown theme')
     edits=[]
@@ -131,6 +214,7 @@ def save(changes):
             new[path]=new[path][:m.start(2)]+text+new[path][m.end(2):]
         if notifs in new:
             json.loads(new[notifs])
+        if logo: prepare_logo(logo,old,new)
         return old,new
 
     old,new=prepare()
@@ -141,14 +225,15 @@ def save(changes):
     saved=[]
     try:
         for path,content in new.items():
-            if path.read_text()!=old[path]:
+            if (path.read_bytes() if path.exists() else None)!=as_bytes(old[path]):
                 raise ValueError('File changed')
             replace(path,content)
             saved.append(path)
     except Exception:
         for path in saved:
-            if path.read_text()==new[path]:
-                replace(path,old[path])
+            if path.read_bytes()==as_bytes(new[path]):
+                if old[path] is None: path.unlink()
+                else: replace(path,old[path])
         raise
     for path,sig,name in [(kit,'-USR1','kitty'),(bar,'-USR2','waybar')]:
         if path in saved:

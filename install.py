@@ -15,6 +15,8 @@ root = Path(__file__).resolve().parent
 home = Path.home().resolve()
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--apply', action='store_true', help='write files after backing up conflicts')
+parser.add_argument('--replace-configs', action='store_true',
+                    help='back up and replace existing configs with repository defaults')
 parser.add_argument('--nvim', action='store_true', help='include the LazyVim setup')
 parser.add_argument('--discord', action='store_true', help='generate Vesktop and Vencord theme files')
 parser.add_argument('--helium', action='store_true', help='sync the Helium Default profile accent on exit')
@@ -138,11 +140,31 @@ with tempfile.TemporaryDirectory() as directory:
     trial.unlink()
     for spec in tomllib.loads(config.read_text())['templates'].values():
         assert (stage/spec['output_path'].removeprefix('~/')).is_file()
+    # When adding Matugen, leave existing output files outside its control.
+    # Do not let a later wallpaper change overwrite it via our new Matugen config.
+    if not args.replace_configs and not (home/'.config/matugen/config.toml').exists():
+        specs=tomllib.loads(config.read_text())['templates']
+        sections=config.read_text().split('[templates.')
+        keep=[sections[0]]
+        for section in sections[1:]:
+            spec=specs[section.split(']')[0]]
+            output=home/spec['output_path'].removeprefix('~/')
+            if output.exists() or output.is_symlink():
+                print('Keep outside Matugen:',output)
+                continue
+            keep.append('[templates.'+section)
+        config.write_text(''.join(keep))
     plan={}
     for src in sorted(stage.rglob('*')):
         if not src.is_file() or src.relative_to(stage).parts[0] not in ('.config','.local'):
             continue
         rel = str(src.relative_to(stage))
+        if not args.replace_configs and rel.startswith('.config/'):
+            existing=home/rel
+            if existing.is_symlink() or existing.exists():
+                if existing.is_symlink() or digest(existing)!=digest(src):
+                    print('Keep existing',rel)
+                continue
         dst = target(rel)
         before, installed = digest(dst), digest(src)
         if before == installed and dst.stat().st_mode & 0o777 == src.stat().st_mode & 0o777:

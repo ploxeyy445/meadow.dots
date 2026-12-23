@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
-cp panel Settings.qml settings.py audio_eq.py "$d/"
+cp panel Settings.qml settings.py audio_eq.py desktop_fonts.py "$d/"
 cd "$HOME"
 cp --parents .config/{waybar/style.css,waybar/colors.css,kitty/kitty.conf,matugen/templates/waybar-colors.css,matugen/templates/fuzzel-colors.ini,fuzzel/fuzzel.ini,swaync/config.json,mango/config.conf} "$d/"
 cd "$d"

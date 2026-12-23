@@ -3,108 +3,99 @@
 :root {
   --font-size-body: 13px;
   --font-size-summary: 14px;
-  --border-radius: 14px;
+  --border-radius: 12px;
   --border: 1px solid var(--noti-border-color);
-  --notification-icon-size: 38px;
-  --notification-group-icon-size: 24px;
+  --notification-icon-size: 36px;
+  --notification-group-icon-size: 20px;
   --notification-shadow: none;
-  --mpris-album-art-icon-size: 62px;
+  --mpris-album-art-icon-size: 64px;
   --mpris-album-art-shadow: none;
 }
-* { font-family: "JetBrainsMono Nerd Font", monospace; font-size: 13px; }
+* { font-family: "JetBrainsMono Nerd Font", sans-serif; font-size: 13px; }
+
+/* One surface for the quick controls. */
 .control-center {
-  border: none;
-  border-radius: 22px;
-  padding: 8px;
-  box-shadow: none;
   background: var(--cc-bg);
   color: var(--text-color);
-}
-.control-center .control-center-list-placeholder { opacity: 0.65; }
-.widget { margin: 0 12px; padding: 6px 2px; }
-.widget-title { margin-top: 6px; }
-.widget-title > label { color: var(--meadow); font-size: 16px; font-weight: 700; }
-.widget-title > button {
-  font-size: 12px;
-  background: var(--noti-bg-focus);
-  color: var(--meadow);
-  padding: 4px 10px;
+  padding: 8px;
+  border-radius: 20px;
   border: none;
-  border-radius: 12px;
   box-shadow: none;
 }
-.widget-title > button:hover, .widget-dnd switch:checked {
-  background: var(--meadow);
-  color: var(--ink);
+.widget { margin: 0 12px; padding: 8px 0; border-radius: 0; }
+.widget-title { padding: 8px 0 12px; border-bottom: var(--border); margin-bottom: 4px; }
+.widget-title > label { font-size: 16px; font-weight: 600; }
+.widget-title > button,
+.widget-menubar > .menu-button-bar > .widget-menubar-container button,
+.widget-mpris .widget-mpris-player .mpris-overlay > box > button {
+  background: transparent;
+  color: var(--text-color);
+  border: none;
+  box-shadow: none;
+  border-radius: 8px;
+  padding: 0 8px;
+  min-height: 32px;
+  margin: 0;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
 }
-.widget-dnd label, .widget-volume label { font-size: 13px; color: var(--leaf); }
+.widget-title > button { font-size: 12px; color: var(--text-color-disabled); }
+.widget-title > button:hover,
+.widget-menubar > .menu-button-bar > .widget-menubar-container button:hover,
+.widget-mpris .widget-mpris-player .mpris-overlay > box > button:hover {
+  background: var(--noti-bg-focus);
+  color: var(--meadow);
+}
+.widget-dnd label { color: var(--text-color); font-size: 14px; }
 .widget-dnd switch {
   background: var(--noti-bg-hover);
+  min-width: 36px;
+  min-height: 16px;
+  padding: 4px;
+  border-radius: 12px;
   border: none;
-  min-width: 34px;
-  min-height: 18px;
-  padding: 2px;
-  border-radius: 14px;
+  box-shadow: none;
 }
-.widget-dnd switch slider {
+.widget-dnd switch slider, .widget-volume scale slider {
   min-width: 16px;
   min-height: 16px;
-  background: var(--leaf);
   border: none;
+  border-radius: 8px;
   box-shadow: none;
+  background: var(--text-color-disabled);
 }
+.widget-dnd switch:checked { background: var(--meadow); color: var(--ink); }
 .widget-dnd switch:checked slider { background: var(--ink); }
-.widget-volume scale trough { background: var(--noti-bg-hover); min-height: 5px; }
-.widget-volume scale highlight, .widget-volume scale slider {
-  background: var(--meadow);
-  border: none;
-  box-shadow: none;
-}
-.widget-volume scale slider { min-width: 12px; min-height: 12px; }
-.widget-mpris { margin: 0; padding: 0; }
-.widget-mpris .widget-mpris-player { margin: 5px 12px; border-radius: 14px; }
-.widget-mpris .widget-mpris-player .mpris-background,
-.widget-mpris .widget-mpris-player .mpris-overlay { border-radius: 14px; }
-.widget-mpris .widget-mpris-player .mpris-overlay { padding: 12px; }
-.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-title { font-size: 14px; }
-.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-subtitle { font-size: 12px; color: var(--leaf); }
-.notification-row .notification-background .notification.critical { border-color: var(--alert); }
-.notification-content .summary { color: var(--meadow); }
-.notification-content .time { color: var(--text-color-disabled); font-size: 11px; }
-
-/* A single expandable row keeps the notification list in reach. */
-.widget-menubar { margin: 0 12px; padding: 1px 0 5px; }
-.widget-menubar > .menu-button-bar > .start { margin-left: 0; }
-.widget-menubar > .menu-button-bar > .widget-menubar-container button,
-.widget-menubar > revealer .appearance button {
-  background: var(--noti-bg-focus);
-  color: var(--meadow);
-  border: none;
-  box-shadow: none;
-  border-radius: 12px;
-  padding: 5px 11px;
-  margin: 0;
-}
-.widget-menubar > revealer * { margin-top: 0; }
-.widget-menubar > revealer .appearance { margin-top: 4px; }
-.widget-menubar > revealer .appearance button {
-  margin: 2px 0;
-  background: var(--noti-bg-darker);
-  color: var(--text-color);
-}
-.widget-menubar > .menu-button-bar > .widget-menubar-container button:hover,
-.widget-menubar > revealer .appearance button:hover {
+.widget-volume label { color: var(--text-color-disabled); font-size: 16px; }
+.widget-volume scale trough, .widget-volume scale highlight {
   background: var(--noti-bg-hover);
-  color: var(--meadow);
+  min-height: 4px;
+  border-radius: 2px;
+  border: none;
+}
+.widget-volume scale highlight, .widget-volume scale slider { background: var(--meadow); }
+.widget-volume scale slider:active { background: var(--text-color); }
+.widget-menubar { padding: 4px 0 12px; margin-bottom: 4px; border-bottom: var(--border); }
+.widget-menubar > .menu-button-bar > .start { margin-left: 0; }
+.widget-menubar > .menu-button-bar > .widget-menubar-container button {
+  background: rgba(var(--noti-bg), 0.9);
+  padding: 0 12px;
 }
 
-/* Keep keyboard focus on the rounded card, clear the rectangular backing. */
-.control-center .widget-notifications {
-  padding: 0;
-  margin: 0 0 4px;
-}
+/* Keep the art and transport controls inside the same curve. */
+.widget-mpris { margin: 0; padding: 0; }
+.widget-mpris .widget-mpris-player { margin: 8px 8px 4px; border-radius: 12px; }
+.widget-mpris .widget-mpris-player .mpris-background,
+.widget-mpris .widget-mpris-player .mpris-overlay { border-radius: 12px; }
+.widget-mpris .widget-mpris-player .mpris-overlay { padding: 12px; }
+.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-album-art { border-radius: 8px; }
+.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-title { font-size: 14px; font-weight: 600; }
+.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-subtitle { font-size: 12px; color: var(--text-color-disabled); }
+.widget-mpris .widget-mpris-player .mpris-overlay > box > button:disabled { opacity: 0.4; }
+
+/* Keep stacked groups opaque. Only the inner row receives focus. */
+.control-center .widget-notifications { padding: 0; margin: 0 0 4px; }
+.control-center .control-center-list-placeholder { color: var(--text-color-disabled); opacity: 1; padding: 24px 0; }
 .control-center .notification-group,
-.control-center .notification-group:focus,
 .control-center .notification-row,
 .control-center .notification-row:focus,
 .control-center .notification-row .notification-background {
@@ -112,18 +103,48 @@
   outline: none;
   box-shadow: none;
 }
-.control-center .notification-row .notification-background { padding: 5px 12px; }
+.control-center .notification-row .notification-background { padding: 4px 8px; }
 .control-center .notification-row .notification-background .notification {
   border: none;
-  border-radius: 14px;
   background: rgba(var(--noti-bg), 1);
   box-shadow: none;
+  border-radius: 12px;
+}
+.notification-group .notification-group-headers .notification-group-header { font-weight: 600; }
+.notification-row .notification-background .notification .notification-default-action { padding: 8px; }
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .summary {
+  font-weight: 600;
+  color: var(--text-color);
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+  color: var(--text-color-disabled);
+  font-size: 12px;
+  font-weight: 400;
+  margin-right: 24px;
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body {
+  color: var(--text-color-disabled);
+}
+.notification-row .notification-background .notification .notification-action > button {
+  padding: 8px 12px;
+  color: var(--meadow);
+  background: var(--noti-bg-darker);
+}
+.notification-row .notification-background .notification .notification-action > button:hover {
+  background: var(--noti-bg-hover);
+}
+.notification-row .notification-background .notification.critical { border-color: var(--alert); }
+.control-center .notification-row .notification-background .notification.critical {
+  box-shadow: inset 0 0 0 1px var(--alert);
 }
 .control-center .notification-row:focus-visible .notification,
 .control-center .notification-group:focus-visible .notification {
-  outline: 1px solid var(--meadow);
-  outline-offset: -1px;
+  outline: 2px solid var(--meadow);
+  outline-offset: -2px;
 }
-.control-center .notification-row .notification-background .notification.critical {
-  box-shadow: inset 0 0 0 1px var(--alert);
+.widget-title button:focus-visible, .widget-menubar button:focus-visible,
+.widget-mpris button:focus-visible, .widget-dnd switch:focus-visible,
+.widget-volume scale:focus-visible, .notification-action button:focus-visible {
+  outline: 2px solid var(--meadow);
+  outline-offset: 2px;
 }

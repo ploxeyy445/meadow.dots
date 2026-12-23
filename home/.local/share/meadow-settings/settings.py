@@ -1,7 +1,7 @@
 """Read the current desktop state and apply only controls the user changed."""
 import json, os, re, subprocess as sp, sys, tempfile
 from pathlib import Path
-import audio_eq
+import audio_eq, desktop_fonts
 
 home = Path.home()
 kit = home/'.config/kitty/kitty.conf'
@@ -157,6 +157,19 @@ def current():
     result['colors'] = read_colors(bar.parent/'colors.css')
     result['palettes'] = palettes(result)
     result["audio"]=audio_eq.state()
+    result.update(desktop_fonts.current())
+    result['volume']=''
+    try:
+        volume=sp.check_output(['wpctl','get-volume','@DEFAULT_AUDIO_SINK@'],text=True,stderr=sp.DEVNULL,timeout=.5)
+        result['volume']='muted' if 'MUTED' in volume else str(round(float(volume.split()[1])*100))+'%'
+    except (OSError,sp.SubprocessError,IndexError,ValueError):
+        pass
+    result['ram']=''
+    try:
+        mem=dict(re.findall(r'^(MemTotal|MemAvailable):\s+(\d+)',Path('/proc/meminfo').read_text(),re.M))
+        result['ram']=str(round(100-100*int(mem['MemAvailable'])/int(mem['MemTotal'])))+'%'
+    except (KeyError,OSError,ZeroDivisionError):
+        pass
     try:
         result['logo']=logo_state()
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -166,6 +179,7 @@ def current():
 def replace(path,text):
     if path.is_symlink():
         raise ValueError('Linked config')
+    path.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile('wb' if isinstance(text,bytes) else 'w',dir=path.parent,delete=False) as f:
         tmp=Path(f.name)
         f.write(text)
@@ -182,6 +196,7 @@ def save(changes):
     changes=dict(changes)
     theme=changes.pop('theme',None)
     logo=changes.pop('logo',None)
+    font_choice=changes.pop('desktopFont',None)
     if theme is not None and theme not in themes:
         raise ValueError('Unknown theme')
     edits=[]
@@ -215,6 +230,7 @@ def save(changes):
         if notifs in new:
             json.loads(new[notifs])
         if logo: prepare_logo(logo,old,new)
+        if font_choice: desktop_fonts.prepare(font_choice,old,new)
         return old,new
 
     old,new=prepare()
@@ -235,6 +251,15 @@ def save(changes):
                 if old[path] is None: path.unlink()
                 else: replace(path,old[path])
         raise
+    feedback=''
+    if font_choice:
+        feedback='Font saved · reopen apps to refresh'
+        if not desktop_fonts.activate(font_choice):
+            feedback='Font files saved · check desktop settings'
+        try:
+            sp.run(['swaync-client','--skip-wait','--reload-css'],capture_output=True,timeout=3)
+        except (OSError,sp.TimeoutExpired):
+            pass
     for path,sig,name in [(kit,'-USR1','kitty'),(bar,'-USR2','waybar')]:
         if path in saved:
             sp.run(['pkill',sig,'-u',str(os.getuid()),'-x',name])
@@ -243,7 +268,10 @@ def save(changes):
     if notifs in saved:
         sp.run(['swaync-client','--skip-wait','--reload-config'],timeout=4,stdout=sys.stderr)
 
+    return feedback
+
 if __name__=='__main__':
+    feedback=''
     action=sys.argv[1]
     if action=='apply':
         changes=json.loads(sys.argv[2])
@@ -255,7 +283,7 @@ if __name__=='__main__':
                 message=str(exc) if isinstance(exc,RuntimeError) else 'Check EasyEffects and try again'
                 print(json.dumps({'audioError':message}))
                 sys.exit(0)
-        save(changes)
+        feedback=save(changes)
     elif action=='widgets':
         sp.Popen([bin_dir/'meadow-widgets','edit'],start_new_session=True,
                  stdin=sp.DEVNULL,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
@@ -265,4 +293,4 @@ if __name__=='__main__':
         sp.run([bin_dir/'wallpaper'],check=True,stdout=sys.stderr)
     elif action!='read':
         raise ValueError(action)
-    print(json.dumps(current()))
+    print(json.dumps(dict(current(),feedback=feedback)))

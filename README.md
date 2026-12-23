@@ -5,7 +5,7 @@ A MangoWM desktop for Arch Linux with a floating Waybar, SwayNC notification cen
 > [!NOTE]
 > This project was almost entirely vibe-coded.
 
-Open **Super + N → Settings** or search for **Meadow Settings** in Fuzzel. The eleven pages cover appearance, Kitty, Waybar, window spacing, effects, Fuzzel, notifications, widgets, EQ, sound effects and the Fastfetch logo. Use **Apply** to save changes or **Revert** to discard pending edits.
+Open **Super + N → Settings** or search for **Meadow Settings** in Fuzzel. Eight tabs organize twelve pages for desktop appearance, Kitty, Waybar, window layout and effects, Fuzzel, notifications, widgets, EQ, sound effects, Fastfetch and fonts. The Fonts tab changes UI fonts when you apply a selection. Kitty keeps its own font. Use **Apply** to save changes or **Revert** to discard pending edits.
 
 ## Install
 
@@ -37,7 +37,7 @@ Add JPG, PNG or WebP files to ~/Pictures/Wallpapers and start a new MangoWM sess
 
 ### Fastfetch logo
 
-Open **Settings → Fastfetch** and paste ASCII art or an image with **Ctrl + V**. You can also choose an image file, adjust its width or type your own art. Click **Apply** and run `fastfetch` in Kitty. The editor updates the Meadow Matugen template so the logo survives palette changes. **Restore original** uses the local `fastfetchlogos.txt`. Custom logos stay on your machine. A custom Fastfetch config with comments or a different logo format may not support the editor.
+Open **Settings → Fastfetch** and paste ASCII art or an image with **Ctrl + V**. You can also choose an image file, adjust its width or type your own art. Click **Apply** and run `fastfetch` in Kitty. The editor updates the Meadow Matugen template so the logo survives palette changes. **Reset logo** uses the local `fastfetchlogos.txt`. Custom logos stay on your machine. A custom Fastfetch config with comments or a different logo format may not support the editor.
 
 ### YouTube wallpapers
 
@@ -50,7 +50,7 @@ The clip and preview stay in `~/Pictures/Wallpapers/YouTube` for offline use. Ke
 | Shortcut | Action |
 | --- | --- |
 | Super + N | Open notifications. Right-click the Waybar bell to toggle Do Not Disturb |
-| Super + Shift + W | Edit desktop widgets |
+| Super + Shift + W or Super + Ctrl + W | Edit desktop widgets |
 | Super + D | Restore Dwindle on the current workspace |
 | Super + R | Reload MangoWM |
 | Super + Return | Kitty |
@@ -59,6 +59,19 @@ The clip and preview stay in `~/Pictures/Wallpapers/YouTube` for offline use. Ke
 | Super + T | Palette picker |
 | Super + Shift + S | Region screenshot with grim and slurp |
 | F6 or Super + F8 | Toggle autoclicker with ydotool and a running ydotoold |
+
+## Widget styles
+
+| Widget | 1 | 2 | 3 |
+|---|---|---|---|
+| Clock | Digital | Dial | Split |
+| Calendar | Month | Week | Date |
+| System | Gauges | Bars | Compact |
+| Music | Cover | Record | Text |
+| Visualizer | Mirror | Columns | Wave |
+| Image | Original | Square | Circle |
+
+Older layouts open with the first style in each row. Changing styles keeps the widget scale and background setting.
 
 ## Notifications and widgets
 
@@ -71,7 +84,7 @@ systemctl --user mask --now dunst.service
 
 The mask is a separate user setting. To return to Dunst, restore the installer backup, stop SwayNC and run `systemctl --user unmask dunst.service` before starting Dunst.
 
-In the widget editor, choose a monitor, add widgets and drag them into place. Adjust scale with **+** and **−**. **Done** saves the layout and **Esc** cancels. The clock, calendar, CPU and RAM meters, music, CAVA visualizer and local image widget are available. Images support fit, fill and an optional frame. The layout and image paths stay in ~/.config/meadow/widgets.json. After updating an existing widget host, save your work and run `~/.local/bin/meadow-widgets restart`.
+In the widget editor, choose a monitor, add widgets and drag them into place. Select a widget and click a style along the bottom or press **1**, **2** or **3**. Adjust scale with **+** and **−**. **Done** saves the layout and **Esc** cancels. The clock, calendar, CPU and RAM meters, music, CAVA visualizer and local image widget are available. Images support fit, fill and an optional frame. The layout and image paths stay in ~/.config/meadow/widgets.json. After updating an existing widget host, save your work and run `~/.local/bin/meadow-widgets restart`.
 
 ## Music and terminal visuals
 
@@ -102,6 +115,8 @@ git pull --ff-only
 python3 install.py
 python3 install.py --apply
 ```
+
+The default update keeps your existing Mango shortcuts and SwayNC stylesheet, so new defaults only appear where those files are missing. To adopt just the new SwayNC look, compare `home/.config/swaync/style.css` with your own stylesheet and merge the changes you want. Private widget layouts, chosen font settings and audio presets are excluded from the repository. The installer replaces Meadow program files under `~/.local` and backs up conflicts, so keep a copy of edits to those scripts.
 
 Reuse your optional flags. Omitting a flag does not uninstall previously copied files.
 

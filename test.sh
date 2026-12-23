@@ -43,8 +43,16 @@ assert s.logo_state()['text']=='  $1 custom logo'
 PYLOGO
 sed -i 's/^font_size .*/font_size 13.5/' "$HOME/.config/kitty/kitty.conf"
 echo '/* local palette */' >> "$HOME/.config/waybar/colors.css"
-echo '# stale script' >> "$HOME/.local/bin/meadow-settings"
+mkdir -p "$HOME/.config/meadow" "$HOME/.local/share/easyeffects/output"
+echo '{"family":"Noto Sans","size":12}' > "$HOME/.config/meadow/font.json"
+echo '{"snap":false,"monitor":0,"items":{"Clock":[20,30,80,true]},"styles":{"Clock":"Split"}}' > "$HOME/.config/meadow/widgets.json"
+echo '{}' > "$HOME/.local/share/easyeffects/output/personal.json"
+echo '/* personal notifications */' >> "$HOME/.config/swaync/style.css"
+echo '# personal shortcut' >> "$HOME/.config/mango/config.conf"
+(cd "$HOME" && find .config .local/share/easyeffects -type f -exec sha256sum {} +) > "$sandbox/user-configs"
+echo '# stale script'  >> "$HOME/.local/bin/meadow-settings"
 python3 install.py --apply --nvim --discord --helium >/dev/null
+(cd "$HOME" && sha256sum --quiet -c "$sandbox/user-configs")
 cmp home/.local/bin/meadow-settings "$HOME/.local/bin/meadow-settings"
 cd "$HOME/.config"
 grep -qx 'font_size 13.5' kitty/kitty.conf
@@ -102,10 +110,12 @@ for file in fish/functions/*.fish; do fish -n "$file"; done
 cd "$HOME/.local/share/meadow-settings"
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 timeout 10 ./panel --preview "$sandbox/page"
-test -s "$sandbox/page10.png"
+test -s "$sandbox/page11.png"
 bash check.sh
 bash check_eq.sh
+bash check_fonts.sh
 cd ../meadow-widgets
 python3 check.py
 python3 check_image.py
+python3 check_styles.py
 if command -v cava >/dev/null; then python3 check_audio.py; fi

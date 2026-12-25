@@ -48,12 +48,25 @@ echo '{"family":"Noto Sans","size":12}' > "$HOME/.config/meadow/font.json"
 echo '{"snap":false,"monitor":0,"items":{"Clock":[20,30,80,true]},"styles":{"Clock":"Split"}}' > "$HOME/.config/meadow/widgets.json"
 echo '{}' > "$HOME/.local/share/easyeffects/output/personal.json"
 echo '/* personal notifications */' >> "$HOME/.config/swaync/style.css"
+sed -i 's/^background_opacity .*/background_opacity 0.65/' "$HOME/.config/kitty/kitty.conf"
+sed -i 's/@define-color pine @surface;/@define-color pine mix(@surface, @primary, 0.12);/;s/alpha(@pine, 0.80)/alpha(@pine, 0.70)/;s/border-radius: 0px;/border-radius: 12px;/' "$HOME/.config/waybar/style.css"
+sed -i 's/^radius=0/radius=12/' "$HOME/.config/fuzzel/fuzzel.ini"
 echo '# personal shortcut' >> "$HOME/.config/mango/config.conf"
 (cd "$HOME" && find .config .local/share/easyeffects -type f -exec sha256sum {} +) > "$sandbox/user-configs"
 echo '# stale script'  >> "$HOME/.local/bin/meadow-settings"
 python3 install.py --apply --nvim --discord --helium >/dev/null
 (cd "$HOME" && sha256sum --quiet -c "$sandbox/user-configs")
 cmp home/.local/bin/meadow-settings "$HOME/.local/bin/meadow-settings"
+python3 install.py --square --apply --nvim --discord --helium > "$sandbox/square.log"
+grep -q 'alpha(@pine, 0.80)' "$HOME/.config/waybar/style.css"
+grep -q '@define-color pine @surface;' "$HOME/.config/waybar/style.css"
+grep -q '^background_opacity 0.80' "$HOME/.config/kitty/kitty.conf"
+grep -qx 'radius=0' "$HOME/.config/fuzzel/fuzzel.ini"
+grep -q 'personal shortcut' "$HOME/.config/mango/config.conf"
+grep -q 'personal notifications' "$HOME/.config/swaync/style.css"
+grep -q 'border-radius: 0' "$HOME/.config/gtk-4.0/gtk.css"
+python3 install.py --restore "$(sed -n 's/^Backup: //p' "$sandbox/square.log")" >/dev/null
+(cd "$HOME" && sha256sum --quiet -c "$sandbox/user-configs")
 cd "$HOME/.config"
 grep -qx 'font_size 13.5' kitty/kitty.conf
 grep -q 'local palette' waybar/colors.css

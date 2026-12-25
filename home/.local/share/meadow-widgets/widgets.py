@@ -45,7 +45,7 @@ def dimensions(name,layout):
 
 def radius(name,layout):
     style=style_for(name,layout)
-    return dimensions(name,layout)[0]/2 if style in ('Circle','Dial') else 16
+    return dimensions(name,layout)[0]/2 if style in ('Circle','Dial') else 0
 
 def draw_variant(c,name,style,w,h,now,bg):
     def text(x,y,width,s,px,col=ink,strong=False,align=None):
@@ -161,6 +161,10 @@ colors()
 def tint(c,col,a=1):
     c.set_source_rgba(*(int(col[i:i+2],16)/255 for i in (1,3,5)),a)
 def rounded(c,x,y,w,h,r):
+    # Keep actual circles such as clock faces and vinyl records.
+    if r<=0 or w!=h or r*2<w:
+        c.new_path();c.rectangle(x,y,w,h)
+        return
     r=min(w/2,h/2,r)
     c.new_path()
     for k,(u,v) in enumerate(((x+w-r,y+r),(x+w-r,y+h-r),(x+r,y+h-r),(x+r,y+r))):
@@ -384,7 +388,7 @@ def draw_widget(c,name,item,layout=None):
                 if not d: continue
                 x,y=16+36*k,top+pitch*r
                 today=d==now.day
-                if today: box(c,x+4,y-14,28,28,14,leaf)
+                if today: box(c,x+4,y-14,28,28,0,leaf)
                 label(c,x,y,d,15,base if today else soft if k>=5 else ink,36,today,False,not bg and not today,None,True)
     elif name=='System':
         for i,(title,value,col) in enumerate(zip(('CPU','RAM'),feed.usage,(leaf,soft))):
@@ -555,7 +559,7 @@ class Editor:
             x,y,a,b=bounds(n,item,w,h,self.data)
             c.save();c.translate(x,y);draw_widget(c,n,item,self.data);c.restore()
             if n==self.selected:
-                box(c,x-4,y-4,a+8,b+8,radius(n,self.data)*item[2]/100+4,leaf,1,2)
+                box(c,x-4,y-4,a+8,b+8,(radius(n,self.data)*item[2]/100+4 if radius(n,self.data) else 0),leaf,1,2)
         self.buttons=[]
         def button(x,y,width,key,title,active=False,highlight=False):
             hovered=key==self.hover

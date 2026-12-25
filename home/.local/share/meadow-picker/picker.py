@@ -30,14 +30,20 @@ if colors.exists():
     muted=palette.get('secondary',muted)
     dark=palette.get('surface',dark)
 
+try:
+    ui_font=json.loads((home/'.config/meadow/font.json').read_text())['family']
+except (OSError,ValueError,KeyError,TypeError):
+    ui_font='Noto Sans'
+try:
+    animate_ui=not re.search(r'^layer_animations\s*=\s*0\b',(home/'.config/mango/config.conf').read_text(),re.M)
+except OSError: animate_ui=True
+
 def rgb(code):
     return tuple(int(code[i:i+2],16)/255 for i in (0,2,4))
 
 def box(c,x,y,w,h,r,col,alpha=1,stroke=0):
     c.new_path()
-    for n,(a,b) in enumerate(((x+w-r,y+r),(x+w-r,y+h-r),(x+r,y+h-r),(x+r,y+r))):
-        c.arc(a,b,r,(n-1)*math.pi/2,n*math.pi/2)
-    c.close_path()
+    c.rectangle(x,y,w,h)
     c.set_source_rgba(*rgb(col),alpha)
     if stroke:
         c.set_line_width(stroke)
@@ -47,7 +53,8 @@ def box(c,x,y,w,h,r,col,alpha=1,stroke=0):
 
 def text(c,s,x,y,size=14,color=white,bold=False,center=False,limit=0,mono=False):
     l=PangoCairo.create_layout(c)
-    f=Pango.FontDescription('JetBrainsMono Nerd Font' if mono else 'Noto Sans')
+    f=Pango.FontDescription()
+    f.set_family('JetBrainsMono Nerd Font' if mono else ui_font+', JetBrainsMono Nerd Font')
     f.set_absolute_size(size*Pango.SCALE)
     if bold: f.set_weight(Pango.Weight.SEMIBOLD)
     l.set_font_description(f)
@@ -101,7 +108,7 @@ def load(path,width):
 
 def wallpapers():
     for folder, dirs, names in root.walk():
-        dirs[:] = [d for d in dirs if d.casefold() != 'screenshots']
+        dirs[:] = [d for d in dirs if d.casefold() != 'screenshots' and not (folder==root/'YouTube' and d.startswith('tmp'))]
         for name in names:
             path = folder / name
             if path.suffix.lower() in ('.jpg','.jpeg','.png','.webp') and not path.is_symlink() and path.is_file():
@@ -146,7 +153,7 @@ class Picker:
     def choose(self,i,animate=False):
         if self.items:
             i%=len(self.items)
-            if animate and abs(i-self.idx)<=5:
+            if animate and animate_ui and abs(i-self.idx)<=5:
                 self.offset=max(-5,min(5,self.offset+i-self.idx))
                 if not self.frame: self.frame=GLib.timeout_add(16,self.slide)
             else: self.offset=0
@@ -155,7 +162,7 @@ class Picker:
         self.redraw()
 
     def slide(self):
-        self.offset*=.68
+        self.offset*=.60
         if abs(self.offset)<.008:
             self.offset=0
             self.frame=0
@@ -244,7 +251,7 @@ class Picker:
         elif k in ('Home','End','Page_Up','Page_Down'):self.choose({'Home':0,'End':-1,'Page_Up':self.idx-7,'Page_Down':self.idx+7}[k])
         elif k=='Tab':self.action('saved')
         elif e.state & Gdk.ModifierType.CONTROL_MASK:
-            if k in ('s','r','u'):self.action({'s':'heart','r':'shuffle','u':'clear'}[k])
+            if k in ('s','r','u','y'):self.action({'s':'heart','r':'shuffle','u':'clear','y':'youtube'}[k])
         elif k=='BackSpace':
             self.query=self.query[:-1]
             self.filter()
@@ -270,12 +277,12 @@ class Picker:
             if self.preview and (p,self.width) not in self.bad:
                 photo(c,self.preview[1],0,0,w,h)
         # Scale the controls independently of the wallpaper.
-        u=min(w/1080,h/660,max(1,min(1.35,w/1500,h/900)))
+        u=min(w/1040,h/640,max(1,min(1.35,w/1500,h/900)))
         c.scale(u,u)
         w,h=w/u,h/u
         th=round(min(142,max(100,h*.145)))
         tw=round(th*1.58)
-        y=h-th-42
+        y=h-th-60
         bar=y-64
         shade=cairo.LinearGradient(0,0,0,h)
         for at,a in [(0,.79),(54/h,.59),(152/h,0),((bar-145)/h,0),(bar/h,.76),(1,.98)]:
@@ -288,40 +295,42 @@ class Picker:
             hi=self.hover==k
             bg=accent if active else (dark if not hi else palette_hover)
             fg=dark if active else white
-            box(c,x,y,width,44,22,bg,1 if active else .9)
-            if hi and active:box(c,x,y,width,44,22,white,.2)
+            box(c,x,y,width,44,12,bg,1 if active else .9)
+            if hi and active:box(c,x,y,width,44,12,white,.2)
             c.new_path()
             text(c,icon,x+(24 if label else width/2),y+22,16,fg,center=True,mono=True)
-            if label:text(c,label,x+41,y+22,14,fg,True)
+            if label:text(c,label,x+40,y+22,14,fg,True,limit=width-48)
             target(k,x,y,width,44)
-        text(c,'',44,50,22,accent,mono=True)
-        text(c,'Wallpapers',80,50,22,white,True)
-        btn('saved',248,28,132,'' if self.only else '','Favorites',self.only)
-        btn('youtube',392,28,128,'','YouTube')
-        box(c,w-418,28,318,44,22,dark,.87);c.new_path()
-        text(c,'',w-394,50,15,muted,center=True,mono=True)
-        text(c,self.query or 'Type to search',w-372,50,14,white if self.query else muted,limit=228)
+        text(c,'',40,50,20,accent,mono=True)
+        text(c,'Wallpapers',76,50,22,white,True,limit=160)
+        btn('saved',248,28,144,'' if self.only else '','Favorites',self.only)
+        btn('youtube',404,28,136,'','YouTube')
+        box(c,w-416,28,320,44,12,dark,.9);c.new_path()
+        if self.query:
+            box(c,w-416,28,320,44,12,accent,.75,1);c.new_path()
+        text(c,'',w-392,50,15,muted,center=True,mono=True)
+        text(c,self.query or 'Search wallpapers',w-372,50,14,white if self.query else muted,limit=228)
         if self.query:
             target('clear',w-144,28,44,44)
             text(c,'×',w-122,50,20,white,center=True)
-        btn('close',w-88,28,44,'')
+        btn('close',w-84,28,44,'')
         if not p:
             text(c,'No matches' if self.query else 'No favorites yet' if self.only else 'No wallpapers found',w/2,h/2-18,26,white,True,True)
             text(c,'Esc clears search' if self.query else 'Tab returns to all wallpapers' if self.only else str(root),w/2,h/2+24,15,muted,center=True)
             return False
         title=p.stem.replace('_',' ')
-        text(c,title,44,bar-10,23,white,True,limit=w-450)
+        text(c,title,40,bar-12,22,white,True,limit=w-452)
         meta=[f'{self.idx+1} / {n}']
         if full:meta.append('%d × %d'%full[2])
         if p.parent==root/'YouTube' and p.with_suffix('.mkv').is_file():meta.append('Video loop')
         if p==self.current:meta.append('Current')
         if (p,self.width) in self.bad:meta.append('Preview unavailable')
         elif not full:meta.append('Loading…')
-        text(c,'   ·   '.join(meta),45,bar+19,13,muted,mono=True)
-        btn('heart',w-382,bar-22,44,'' if str(p) in self.saved else '',active=str(p) in self.saved)
-        btn('shuffle',w-328,bar-22,124,'','Shuffle')
-        btn('apply',w-194,bar-22,150,'','Apply',True)
-        step=tw+14
+        text(c,'   ·   '.join(meta),40,bar+16,13,muted,limit=w-452,mono=True)
+        btn('heart',w-376,bar-22,44,'' if str(p) in self.saved else '',active=str(p) in self.saved)
+        btn('shuffle',w-320,bar-22,128,'','Shuffle')
+        btn('apply',w-180,bar-22,140,'','Apply',True)
+        step=tw+16
         count=math.ceil(w/step/2)+2
         for j in range(-count,count+1):
             i=self.idx+j
@@ -337,8 +346,10 @@ class Picker:
             c.translate(x+slant*th/2,y)
             c.transform(cairo.Matrix(1,0,-slant,1,0,0))
             if i==self.idx:
-                box(c,-5,-5,tw+10,th+10,15,accent,1,3);c.new_path()
-            box(c,0,0,tw,th,11,dark)
+                box(c,-4,-4,tw+8,th+8,16,accent,1,3);c.new_path()
+            elif self.hover==i:
+                box(c,-3,-3,tw+6,th+6,15,white,.75,2);c.new_path()
+            box(c,0,0,tw,th,12,dark)
             c.clip()
             photo(c,self.images.get((item,0)),-slant*th,0,tw+slant*th,th,slant)
             if i!=self.idx and self.hover!=i:
@@ -347,7 +358,15 @@ class Picker:
                 box(c,8,8,26,26,13,dark,.88);c.new_path()
                 text(c,'' if item==self.current else '',21,21,12,accent,center=True,mono=True)
             c.restore()
-        text(c,'←  →   Browse       Enter   Apply       Ctrl S   Favorite       Tab   Favorites       Esc   Close',w/2,h-18,12,muted,center=True,mono=True)
+        # Keep the entire legend above the monitor edge, including at 125% scale.
+        hints=[('← →','Browse'),('Enter','Apply'),('Ctrl S','Favorite'),('Tab','Favorites'),('Ctrl Y','YouTube'),('Esc','Close')]
+        slot=148
+        for j,(key,action) in enumerate(hints):
+            kw=16+len(key)*8
+            left=w/2-len(hints)*slot/2+j*slot+8
+            box(c,left,h-40,kw,24,6,white,.10); c.new_path()
+            text(c,key,left+kw/2,h-28,12,white,center=True,mono=True)
+            text(c,action,left+kw+8,h-28,13,muted,limit=slot-kw-12)
         return False
 
     def at(self,e):

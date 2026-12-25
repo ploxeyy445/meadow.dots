@@ -191,7 +191,7 @@ Window {
             color: !ctl.enabled?win.muted:ctl.filled?win.base:win.ink
         }
         background: Rectangle {
-            radius: 6
+            radius: 0
             Behavior on color { ColorAnimation { duration: win.feedbackTime } }
             color: ctl.filled && ctl.enabled?win.accent:Qt.alpha(win.ink,ctl.hovered?0.13:ctl.quiet?0:0.065)
             border.color: ctl.visualFocus?(ctl.filled?win.ink:win.accent):ctl.quiet||ctl.filled?"transparent":win.edge
@@ -227,21 +227,21 @@ Window {
             onMoved: setting.adjust(value)
             background: Rectangle {
                 x: slide.leftPadding; y: slide.height/2-2
-                width: slide.availableWidth; height: 4; radius: 2; color: Qt.alpha(win.ink,0.18)
-                Rectangle { width: slide.visualPosition*parent.width; height: 4; radius: 2; color: win.accent }
+                width: slide.availableWidth; height: 4; radius: 0; color: Qt.alpha(win.ink,0.18)
+                Rectangle { width: slide.visualPosition*parent.width; height: 4; radius: 0; color: win.accent }
             }
             handle: Rectangle {
                 x: slide.leftPadding+slide.visualPosition*(slide.availableWidth-width)
-                y: (slide.height-height)/2; width: 16; height: 16; radius: 8; color: slide.pressed?win.ink:win.accent
+                y: (slide.height-height)/2; width: 16; height: 16; radius: 0; color: slide.pressed?win.ink:win.accent
                 border.color: win.base; border.width: 1
-                Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 12
+                Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 0
                     color: "transparent"; visible: slide.visualFocus; border.color: win.accent }
             }
         }
     }
     Rectangle {
         anchors.fill: parent
-        radius: 12; color: Qt.alpha(win.base,0.92); border.color: win.edge
+        radius: 0; color: Qt.alpha(win.base,0.92); border.color: win.edge
         MouseArea { anchors.fill: parent; onPressed: win.startSystemMove() }
         Glyph { x: 16; height: 40; text: ""; color: win.accent }
         LabelText { x: 44; height: 40; text: "Meadow Settings"; font.weight: Font.DemiBold }
@@ -302,7 +302,7 @@ Window {
                         quiet: true
                         onClicked: win.page=modelData
                         background: Rectangle {
-                            radius: 5
+                            radius: 0
                             color: parent.current?Qt.alpha(win.accent,0.16):parent.hovered?win.edge:"transparent"
                             border.color: parent.visualFocus?win.accent:"transparent"
                         }
@@ -324,7 +324,7 @@ Window {
                     }
                     Rectangle {
                         visible: win.page===1; anchors.centerIn: parent; width: parent.width-64; height: parent.height-24
-                        radius: 6; color: Qt.alpha(win.base,1-win.terminal/100); clip: true
+                        radius: 0; color: Qt.alpha(win.base,1-win.terminal/100); clip: true
                         Column {
                             x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 4
                             Repeater {
@@ -340,8 +340,8 @@ Window {
                     }
                     Rectangle {
                         visible: win.page===2; x: 12; y: 12; width: parent.width-24; height: 36; radius: win.val("barRadius")
-                        color: Qt.alpha(Qt.tint(win.base,Qt.alpha(win.accent,0.12)),1-win.bar/100)
-                        border.color: win.edge
+                        color: Qt.alpha(win.base,1-win.bar/100)
+                        border.width: 0
                         Glyph { x: 14; height: parent.height; text: "   ●  •  •  •"; color: win.accent; font.pixelSize: 14 }
                         Glyph { anchors.centerIn: parent; text: Qt.formatDateTime(win.clockTime,"ddd HH:mm"); font.pixelSize: 13 }
                         Glyph { anchors.right: parent.right; anchors.rightMargin: 14; height: parent.height
@@ -381,15 +381,15 @@ Window {
                             Accessible.name: modelData; Accessible.checked: picked
                             onClicked: win.theme=win.palettes[index]
                             background: Rectangle {
-                                radius: 4; color: option.hovered?win.panelTint:"transparent"
+                                radius: 0; color: option.hovered?win.panelTint:"transparent"
                                 border.color: option.visualFocus?win.accent:"transparent"
                             }
                             contentItem: Item {
                                 Rectangle {
                                     x: 4; anchors.verticalCenter: parent.verticalCenter
-                                    width: 16; height: 16; radius: 8; color: "transparent"
+                                    width: 16; height: 16; radius: 0; color: "transparent"
                                     border.color: option.picked?win.accent:win.muted
-                                    Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4
+                                    Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 0
                                         color: win.accent; visible: option.picked }
                                 }
                                 LabelText { x: 32; height: parent.height; text: option.modelData }
@@ -400,7 +400,7 @@ Window {
                                         model: win.swatches(win.palettes[option.index])
                                         delegate: Rectangle {
                                             required property string modelData
-                                            width: 20; height: 12; radius: 2; color: modelData
+                                            width: 20; height: 12; radius: 0; color: modelData
                                         }
                                     }
                                 }
@@ -425,7 +425,7 @@ Window {
                 width: parent.width; y: win.contentY; spacing: 8
                 visible: win.page>=3 && win.page<7; enabled: win.ready && !win.busy
                 Rectangle {
-                    width: parent.width; height: win.page===3?72:88; radius: 6
+                    width: parent.width; height: win.page===3?72:88; radius: 0
                     visible: win.page===3 || win.page===5 || win.page===6
                     color: win.panelTint
                     Item {
@@ -457,7 +457,7 @@ Window {
                     Rectangle {
                         visible: win.page===6; anchors.right: parent.right; anchors.rightMargin: 16; y: 16; height: 56
                         width: parent.width*win.val("control-center-width")/600
-                        color: win.base; radius: 12
+                        color: win.base; radius: 0
                         Glyph { x: 16; height: parent.height; color: win.accent; text: "" }
                         LabelText { x: 44; height: parent.height; text: "Notifications"; font.weight: Font.DemiBold }
                         LabelText { anchors.right: parent.right; anchors.rightMargin: 16; height: parent.height; color: win.muted
@@ -492,7 +492,7 @@ Window {
                             Accessible.checked: active
                             onClicked: win.updateValue(row.keyName,active?0:1)
                             background: Rectangle {
-                                radius: 8; color: flip.hovered?win.panelTint:"transparent"
+                                radius: 0; color: flip.hovered?win.panelTint:"transparent"
                                 Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: win.edge }
                                 Behavior on color { ColorAnimation { duration: win.feedbackTime } }
                                 border.color: flip.visualFocus?win.accent:"transparent"
@@ -504,12 +504,12 @@ Window {
                                     LabelText { text: row.toggle?row.modelData[2]:""; color: win.muted; font.pixelSize: 12 }
                                 }
                                 Rectangle {
-                                    width: 44; height: 24; radius: 12
+                                    width: 44; height: 24; radius: 0
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.right: parent.right; anchors.rightMargin: 8
                                     color: flip.active?win.accent:Qt.alpha(win.ink,0.18)
                                     Rectangle {
-                                        x: flip.active?24:4; y: 4; width: 16; height: 16; radius: 8
+                                        x: flip.active?24:4; y: 4; width: 16; height: 16; radius: 0
                                         color: flip.active?win.base:win.muted
                                         Behavior on x { NumberAnimation { duration: win.feedbackTime; easing.type: Easing.OutCubic } }
                                     }
@@ -523,13 +523,13 @@ Window {
                 visible: win.page===7
                 width: parent.width; y: win.contentY; spacing: 16
                 Rectangle {
-                    width: parent.width; height: 184; color: win.card; radius: 8; clip: true
+                    width: parent.width; height: 184; color: win.card; radius: 0; clip: true
                     Image {
                         anchors.fill: parent; source: win.original.image || ""; asynchronous: true
                         fillMode: Image.PreserveAspectCrop; sourceSize.width: 1250
                     }
                     Rectangle {
-                        x: 24; y: 24; width: 176; height: 88; radius: 16
+                        x: 24; y: 24; width: 176; height: 88; radius: 0
                         color: Qt.alpha(win.base,0.85)
                         Glyph { y: 8; width: parent.width; text: Qt.formatTime(win.clockTime,"HH:mm")
                             font.pixelSize: 40; font.weight: Font.DemiBold }
@@ -537,7 +537,7 @@ Window {
                             text: Qt.formatDate(win.clockTime,"dddd, MMM d"); color: win.accent; font.weight: Font.DemiBold }
                     }
                     Rectangle {
-                        x: 24; y: 124; width: 176; height: 48; radius: 12; color: Qt.alpha(win.base,0.85)
+                        x: 24; y: 124; width: 176; height: 48; radius: 0; color: Qt.alpha(win.base,0.85)
                         Glyph { x: 14; height: parent.height; text: ""; color: win.accent }
                         Row {
                             x: 43; y: 8; spacing: 3
@@ -545,13 +545,13 @@ Window {
                                 model: [6,14,24,18,10,22,34,27,18,11,17,26,19,10,5,14,24,15,11,8]
                                 Rectangle {
                                     required property int modelData
-                                    width: 3; height: modelData; y: (34-height)/2; radius: 2; color: win.accent
+                                    width: 3; height: modelData; y: (34-height)/2; radius: 0; color: win.accent
                                 }
                             }
                         }
                     }
                     Rectangle {
-                        anchors.fill: parent; anchors.margins: -15; radius: 23; color: "transparent"
+                        anchors.fill: parent; anchors.margins: -15; radius: 0; color: "transparent"
                         border.width: 15; border.color: win.base
                     }
                 }
@@ -619,7 +619,7 @@ Window {
                         }
                         indicator: Glyph { x: parent.width-24; height: parent.height; text: ""; font.pixelSize: 14 }
                         background: Rectangle {
-                            color: presets.hovered?win.edge:win.panelTint; radius: 6
+                            color: presets.hovered?win.edge:win.panelTint; radius: 0
                             border.color: presets.visualFocus?win.accent:win.edge
                         }
                         delegate: ItemDelegate {
@@ -631,7 +631,7 @@ Window {
                                 text: modelData==="live_eq"?"Original":modelData
                                 font.pixelSize: 13
                             }
-                            background: Rectangle { radius: 4; color: parent.highlighted?Qt.alpha(win.accent,0.18):"transparent" }
+                            background: Rectangle { radius: 0; color: parent.highlighted?Qt.alpha(win.accent,0.18):"transparent" }
                         }
                         popup: Popup {
                             y: presets.height+4; width: presets.width
@@ -642,7 +642,7 @@ Window {
                                 currentIndex: presets.highlightedIndex
                                 ScrollIndicator.vertical: ScrollIndicator {}
                             }
-                            background: Rectangle { radius: 6; color: win.card; border.color: win.edge }
+                            background: Rectangle { radius: 0; color: win.card; border.color: win.edge }
                         }
                     }
                 }
@@ -678,9 +678,9 @@ Window {
                                     background: Rectangle {
                                         x: (fader.width-width)/2; y: fader.topPadding+8
                                         width: 6; height: fader.availableHeight-16
-                                        radius: 3; color: win.edge
+                                        radius: 0; color: win.edge
                                         Rectangle {
-                                            width: parent.width; radius: 3
+                                            width: parent.width; radius: 0
                                             height: Math.abs(fader.visualPosition-0.5)*parent.height
                                             y: Math.min(fader.visualPosition,0.5)*parent.height
                                             color: win.accent
@@ -693,7 +693,7 @@ Window {
                                     handle: Rectangle {
                                         x: (fader.width-width)/2
                                         y: fader.topPadding+fader.visualPosition*(fader.availableHeight-height)
-                                        width: 16; height: 16; radius: 8
+                                        width: 16; height: 16; radius: 0
                                         color: fader.pressed?win.ink:win.accent
                                         border.color: fader.visualFocus?win.ink:win.card; border.width: 2
                                     }
@@ -741,7 +741,7 @@ Window {
                 Rectangle {
                     id: chosen
                     width: parent.width; height: 124
-                    radius: 6; color: win.panelTint; clip: true
+                    radius: 0; color: win.panelTint; clip: true
                     LabelText {
                         x: 20; y: 14; width: parent.width-204; elide: Text.ElideRight
                         text: fonts.family; font.pixelSize: 13; color: win.accent
@@ -769,7 +769,7 @@ Window {
                 }
                 Rectangle {
                     id: searchBox
-                    y: 136; height: 40; width: parent.width; radius: 8
+                    y: 136; height: 40; width: parent.width; radius: 0
                     color: Qt.alpha(win.base,.62); border.color: search.activeFocus?win.accent:win.edge
                     Glyph { x: 12; width: 20; height: parent.height; text: ""; font.pixelSize:16; color:win.muted }
                     TextField {
@@ -795,7 +795,7 @@ Window {
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded; width: 6
-                        contentItem: Rectangle { implicitWidth: 4; radius: 2; color: win.muted; opacity: .6 }
+                        contentItem: Rectangle { implicitWidth: 4; radius: 0; color: win.muted; opacity: .6 }
                     }
                     Keys.onReturnPressed: if(currentIndex>=0) fonts.choose(fonts.results[currentIndex],fonts.points)
                     Keys.onSpacePressed: if(currentIndex>=0) fonts.choose(fonts.results[currentIndex],fonts.points)
@@ -808,7 +808,7 @@ Window {
                         Accessible.name: modelData; focusPolicy: Qt.ClickFocus
                         onClicked: { families.currentIndex=index; fonts.choose(modelData,fonts.points) }
                         background: Rectangle {
-                            radius: 4; color: familyRow.picked?Qt.alpha(win.accent,.15):familyRow.hovered?win.panelTint:"transparent"
+                            radius: 0; color: familyRow.picked?Qt.alpha(win.accent,.15):familyRow.hovered?win.panelTint:"transparent"
                             border.color: families.activeFocus && families.currentIndex===familyRow.index?win.accent:"transparent"
                             Behavior on color { ColorAnimation { duration: win.feedbackTime } }
                         }
@@ -886,7 +886,7 @@ Window {
                     Action { text: "Reset logo"; quiet: true; enabled: logoPage.kind!=="default"; onClicked: logoPage.useText(win.original.logo.defaultText) }
                 }
                 Rectangle {
-                    y: 52; width: parent.width; height: parent.height-128; radius: 6
+                    y: 52; width: parent.width; height: parent.height-128; radius: 0
                     color: Qt.alpha(win.base,0.76)
                     border.color: art.activeFocus && !logoPage.picture ? win.accent : win.edge
                     ScrollView {

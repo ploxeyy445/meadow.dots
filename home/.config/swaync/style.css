@@ -3,7 +3,7 @@
 :root {
   --font-size-body: 13px;
   --font-size-summary: 14px;
-  --border-radius: 12px;
+  --border-radius: 0px;
   --border: 1px solid var(--noti-border-color);
   --notification-icon-size: 36px;
   --notification-group-icon-size: 20px;
@@ -18,7 +18,7 @@
   background: var(--cc-bg);
   color: var(--text-color);
   padding: 8px;
-  border-radius: 20px;
+  border-radius: 0px;
   border: none;
   box-shadow: none;
 }
@@ -32,7 +32,7 @@
   color: var(--text-color);
   border: none;
   box-shadow: none;
-  border-radius: 8px;
+  border-radius: 0px;
   padding: 0 8px;
   min-height: 32px;
   margin: 0;
@@ -51,7 +51,7 @@
   min-width: 36px;
   min-height: 16px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 0px;
   border: none;
   box-shadow: none;
 }
@@ -59,7 +59,7 @@
   min-width: 16px;
   min-height: 16px;
   border: none;
-  border-radius: 8px;
+  border-radius: 0px;
   box-shadow: none;
   background: var(--text-color-disabled);
 }
@@ -69,7 +69,7 @@
 .widget-volume scale trough, .widget-volume scale highlight {
   background: var(--noti-bg-hover);
   min-height: 4px;
-  border-radius: 2px;
+  border-radius: 0px;
   border: none;
 }
 .widget-volume scale highlight, .widget-volume scale slider { background: var(--meadow); }
@@ -83,11 +83,11 @@
 
 /* Keep the art and transport controls inside the same curve. */
 .widget-mpris { margin: 0; padding: 0; }
-.widget-mpris .widget-mpris-player { margin: 8px 8px 4px; border-radius: 12px; }
+.widget-mpris .widget-mpris-player { margin: 8px 8px 4px; border-radius: 0px; }
 .widget-mpris .widget-mpris-player .mpris-background,
-.widget-mpris .widget-mpris-player .mpris-overlay { border-radius: 12px; }
+.widget-mpris .widget-mpris-player .mpris-overlay { border-radius: 0px; }
 .widget-mpris .widget-mpris-player .mpris-overlay { padding: 12px; }
-.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-album-art { border-radius: 8px; }
+.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-album-art { border-radius: 0px; }
 .widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-title { font-size: 14px; font-weight: 600; }
 .widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-subtitle { font-size: 12px; color: var(--text-color-disabled); }
 .widget-mpris .widget-mpris-player .mpris-overlay > box > button:disabled { opacity: 0.4; }
@@ -108,7 +108,7 @@
   border: none;
   background: rgba(var(--noti-bg), 1);
   box-shadow: none;
-  border-radius: 12px;
+  border-radius: 0px;
 }
 .notification-group .notification-group-headers .notification-group-header { font-weight: 600; }
 .notification-row .notification-background .notification .notification-default-action { padding: 8px; }

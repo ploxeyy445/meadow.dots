@@ -15,7 +15,10 @@ root = Path(__file__).resolve().parent
 home = Path.home().resolve()
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--apply', action='store_true', help='write files after backing up conflicts')
-parser.add_argument('--replace-configs', action='store_true',
+appearance = parser.add_mutually_exclusive_group()
+appearance.add_argument('--square', action='store_true',
+                        help='apply square corners and 80%% Kitty and Waybar opacity to existing Meadow settings')
+appearance.add_argument('--replace-configs', action='store_true',
                     help='back up and replace existing configs with repository defaults')
 parser.add_argument('--nvim', action='store_true', help='include the LazyVim setup')
 parser.add_argument('--discord', action='store_true', help='generate Vesktop and Vencord theme files')
@@ -26,6 +29,34 @@ if os.geteuid() == 0:
     parser.error('Run this as your desktop user.')
 if not re.fullmatch(r'/[a-zA-Z0-9_./-]+', str(home)):
     parser.error('This setup needs a simple home path without spaces or shell characters.')
+
+def square_style(rel, text):
+    """Patch only appearance fields, without importing another user's config."""
+    if rel == '.config/mango/config.conf':
+        return re.sub(r'(?m)^(border_radius[ \t]*=[ \t]*)\d+', r'\g<1>0', text)
+    if rel in ('.config/fuzzel/fuzzel.ini', '.config/matugen/templates/fuzzel-colors.ini'):
+        return re.sub(r'(?m)^(radius[ \t]*=[ \t]*)\d+', r'\g<1>0', text)
+    if rel == '.config/kitty/kitty.conf':
+        return re.sub(r'(?m)^(background_opacity[ \t]+)[0-9.]+', r'\g<1>0.80', text)
+    if rel == '.config/waybar/style.css' and 'window#waybar' in text:
+        text = text.replace('@define-color pine mix(@surface, @primary, 0.12);', '@define-color pine @surface;')
+        def bar(match):
+            block = match[0]
+            if 'alpha(@pine,' not in block:
+                return block
+            block = re.sub(r'alpha\(@pine,\s*[0-9.]+\)', 'alpha(@pine, 0.80)', block)
+            return re.sub(r'border:\s*1px solid (?:rgba\(255, 255, 255, 0.08\)|alpha\(@on_surface, 0.09\));', 'border: none;', block)
+        text = re.sub(r'window#waybar\s*\{[^}]*\}', bar, text)
+    return re.sub(r'(border-radius:\s*)\d+px', r'\g<1>0px', text)
+
+square_files = {
+    '.config/mango/config.conf', '.config/kitty/kitty.conf', '.config/waybar/style.css',
+    '.config/fuzzel/fuzzel.ini', '.config/matugen/templates/fuzzel-colors.ini',
+    '.config/rofi/config.rasi', '.config/swaync/style.css',
+}
+if args.discord:
+    square_files.update({'.config/matugen/templates/discord.css',
+                         '.config/vesktop/themes/arch-mono-jetbrains.theme.css'})
 
 def target(rel):
     rel = Path(rel)
@@ -159,14 +190,27 @@ with tempfile.TemporaryDirectory() as directory:
         if not src.is_file() or src.relative_to(stage).parts[0] not in ('.config','.local'):
             continue
         rel = str(src.relative_to(stage))
+        original = None
+        if rel in ('.config/gtk-3.0/gtk.css', '.config/gtk-4.0/gtk.css') and not args.square:
+            continue
         if not args.replace_configs and rel.startswith('.config/'):
             existing=home/rel
             if existing.is_symlink() or existing.exists():
-                if existing.is_symlink() or digest(existing)!=digest(src):
-                    print('Keep existing',rel)
-                continue
+                if not (args.square and rel in square_files and existing.is_file() and not existing.is_symlink()):
+                    if existing.is_symlink() or digest(existing)!=digest(src):
+                        print('Keep existing',rel)
+                    continue
+                existing = target(rel)
+                original = existing.read_bytes()
+                updated = square_style(rel, original.decode()).encode()
+                if updated == original:
+                    continue
+                src.write_bytes(updated)
+                src.chmod(existing.stat().st_mode & 0o777)
         dst = target(rel)
         before, installed = digest(dst), digest(src)
+        if original is not None and before != hashlib.sha256(original).hexdigest():
+            raise RuntimeError(f'Changed during preview: {rel}')
         if before == installed and dst.stat().st_mode & 0o777 == src.stat().st_mode & 0o777:
             continue
         plan[rel] = dict(before=before,installed=installed)

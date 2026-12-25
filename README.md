@@ -27,7 +27,7 @@ python3 install.py
 python3 install.py --apply
 ```
 
-**Existing settings stay in place** on both first install and update. Meadow updates its apps and scripts under `~/.local` and adds missing files under `~/.config` using the repository defaults. It skips existing config files, including your launcher settings, palette, Fastfetch config and logo. It backs up replaced files under `~/Backups/meadow-*`. Keep the backup path printed by the installer.
+**By default, existing settings stay in place** on both first install and update. Meadow updates its apps and scripts under `~/.local` and adds missing files under `~/.config` using the repository defaults. It skips existing config files, including your launcher settings, palette, Fastfetch config and logo. It backs up replaced files under `~/Backups/meadow-*`. Keep the backup path printed by the installer.
 
 Meadow does not merge keybindings or startup commands into an existing Mango config. If your shortcuts differ, launch `~/.local/bin/meadow-settings` directly. Controls that depend on missing config fields may be disabled. When adding a Matugen config for the first time, the installer leaves existing output files out of its templates. Existing Matugen rules remain in effect.
 
@@ -59,6 +59,23 @@ The clip and preview stay in `~/Pictures/Wallpapers/YouTube` for offline use. Ke
 | Super + T | Palette picker |
 | Super + Shift + S | Region screenshot with grim and slurp |
 | F6 or Super + F8 | Toggle autoclicker with ydotool and a running ydotoold |
+
+## Square corners and matching backgrounds
+
+Fresh installs use square corners on Meadow surfaces. Kitty and Waybar both use the Matugen surface color at 80% opacity. The wallpaper and compositor blur can still make them look slightly different.
+
+For an existing installation, run these commands in the cloned repository. Save any open widget edits before refreshing.
+
+```sh
+git pull --ff-only
+python3 install.py --square
+python3 install.py --square --apply
+~/.local/bin/meadow-refresh
+```
+
+The first installer command previews the file list. The second backs up affected files and updates recognized corner settings in Mango, Rofi, SwayNC, Fuzzel and Waybar. It sets Kitty and Meadow Waybar backgrounds to 80% opacity and removes the old Waybar tint and border. It also creates square GTK 3 and 4 stylesheets where none exist. Existing GTK stylesheets stay untouched. Add `--discord` to both installer commands for the optional Vesktop theme. The Vencord QuickCSS example is in `extras/mono-dark.css`.
+
+Reopen Settings and GTK apps after refreshing. Custom CSS, nonstandard config formats and apps that draw their own frames can still use rounded shapes. Run a normal update without `--square` to keep existing configuration files. Settings, the wallpaper picker and widget frames are part of the updated apps.
 
 ## Widget styles
 

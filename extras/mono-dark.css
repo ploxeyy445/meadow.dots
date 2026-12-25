@@ -25,7 +25,7 @@
   --on-accent: var(--meadow-on-primary, #442c00);
   --txt: var(--meadow-on-surface, #ede1d4);
   --txt-muted: var(--meadow-on-surface-variant, #d2c4b4);
-  --radius: 10px;
+  --radius: 0px;
 
   --font-primary: "JetBrains Mono", ui-monospace, monospace;
   --font-display: "JetBrains Mono", ui-monospace, monospace;
@@ -182,7 +182,7 @@ body,
 /* ---------- Channel list items ---------- */
 [class*="containerDefault_"] [class*="interactive_"],
 [class*="channel_"][class*="container"] {
-  border-radius: 8px !important;
+  border-radius: 0px !important;
   transition: background 0.15s ease;
 }
 [class*="modeSelected_"] {
@@ -205,7 +205,7 @@ pre,
   font-family: "JetBrains Mono", monospace !important;
   background: var(--glass-code) !important;
   border: 1px solid var(--glass-border) !important;
-  border-radius: 8px;
+  border-radius: 0px;
 }
 
 /* ---------- Server icons ---------- */
@@ -220,7 +220,7 @@ pre,
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.18);
-  border-radius: 8px;
+  border-radius: 0px;
   border: none;
 }
 ::-webkit-scrollbar-track {
@@ -232,7 +232,7 @@ pre,
 [class*="lookFilled_"][class*="colorBrand_"] {
   background: var(--accent) !important;
   color: var(--on-accent) !important;
-  border-radius: 8px;
+  border-radius: 0px;
 }
 
 /* ---------- Fit fixes: mono is wider than Discord's fixed layout ---------- */

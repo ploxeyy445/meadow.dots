@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Refresh only active Meadow components. No login, layout reset or theme regeneration.
+set -u
+status=0
+if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
+    echo 'Run this in a terminal inside your Mango session.' >&2
+    exit 1
+fi
+timeout 4 mmsg dispatch reload_config || status=1
+if pgrep -u "$UID" -x waybar >/dev/null; then
+    pkill -USR2 -u "$UID" -x waybar || status=1
+fi
+if pgrep -u "$UID" -x kitty >/dev/null; then
+    pkill -USR1 -u "$UID" -x kitty || status=1
+fi
+if pgrep -u "$UID" -x swaync >/dev/null; then
+    timeout 4 swaync-client --skip-wait --reload-config || status=1
+    timeout 4 swaync-client --skip-wait --reload-css || status=1
+fi
+if [[ -f "$HOME/.config/meadow/widgets.json" ]] && pgrep -u "$UID" -f '^([^ ]*/)?python3 [^ ]*/meadow-widgets/widgets.py( |$)' >/dev/null; then
+    "$HOME/.local/bin/meadow-widgets" restart || status=1
+fi
+if [[ $status == 0 ]]; then echo 'Meadow refreshed. Reopen Settings if it was open.'; else
+    echo 'Some parts could not reload. They will load at your next login.' >&2
+fi
+exit "$status"

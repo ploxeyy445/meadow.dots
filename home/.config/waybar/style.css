@@ -1,13 +1,13 @@
 @import "colors.css";
 
-@define-color pine mix(@surface, @primary, 0.12);
-@define-color text_main @on_surface;
+@define-color pine @surface;
+@define-color text_main mix(@on_surface, white, 0.36);
 @define-color sage @primary;
 @define-color sun mix(@secondary, #ffda87, 0.40);
 @define-color petal @error;
 
 * {
-  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-family: "JetBrainsMono Nerd Font", sans-serif;
   font-size: 13px;
   font-weight: 500;
   min-height: 0;
@@ -18,34 +18,53 @@
 }
 
 window#waybar {
-  background: alpha(@pine, 0.70);
+  background: alpha(@pine, 0.80);
   color: @text_main;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border: none;
+  border-radius: 0px;
 }
+tooltip {
+  background: alpha(@surface, 0.96);
+  border: 1px solid alpha(@on_surface, 0.10);
+  border-radius: 0px;
+}
+tooltip label { color: @text_main; padding: 4px 8px; }
 
-tooltip { background: @pine; border-radius: 4px; }
-tooltip label { color: @text_main; padding: 4px 6px; }
-
-#custom-leaf { padding: 0 10px 0 16px; color: @sage; }
+#custom-leaf, #workspaces button, #custom-notifications, #custom-power {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+}
+#custom-leaf { padding: 0 8px 0 16px; color: @sage; }
 #workspaces button {
   background: transparent;
   padding: 0;
   min-width: 20px;
   color: alpha(@text_main, 0.78);
+  transition: color 120ms ease-out;
 }
-#workspaces button.empty { color: alpha(@text_main, 0.55); }
+#workspaces button.empty { color: alpha(@text_main, 0.58); }
 #workspaces button.active { color: @sage; }
 #workspaces button.active label { font-size: 15px; }
-#workspaces button:hover { color: white; }
-
+#workspaces button:hover { color: @text_main; }
 #clock { font-weight: 600; color: @sun; }
-#memory, #pulseaudio, #network, #battery { color: mix(@on_surface, white, 0.55); padding: 0 9px; }
-#tray { padding: 0 6px; }
-#custom-power { color: @petal; padding: 0 16px 0 10px; }
-#custom-power:hover, #pulseaudio:hover { color: @sun; }
-#pulseaudio.muted { color: alpha(@text_main, 0.7); }
-#network.disconnected, #battery.warning:not(.charging) { color: #f4d397; }
+#memory, #pulseaudio, #network, #battery { padding: 0 8px; }
+#tray { padding: 0 8px; }
+#custom-power, #custom-notifications, #pulseaudio {
+  margin: 4px 0;
+  padding: 0 8px;
+  border-radius: 0px;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+#custom-power { color: @petal; margin-right: 8px; }
+#custom-notifications { color: @secondary; font-size: 14px; }
+#custom-notifications.notification { color: @sage; }
+#custom-notifications.dnd-none, #custom-notifications.dnd-notification,
+#pulseaudio.muted { color: alpha(@text_main, 0.70); }
+#custom-notifications:hover, #pulseaudio:hover {
+  background-color: alpha(@on_surface, 0.10);
+  color: @sage;
+}
+#custom-power:hover { background-color: alpha(@error, 0.14); }
+#network.disconnected, #battery.warning:not(.charging) { color: @sun; }
 #workspaces button.urgent, #battery.critical:not(.charging) { color: @error; }
 
 #custom-cpucat {
@@ -53,11 +72,6 @@ tooltip label { color: @text_main; padding: 4px 6px; }
   font-size: 24px;
   font-weight: normal;
   min-width: 32px;
-  padding: 0 7px;
-  color: mix(@on_surface, white, 0.55);
+  padding: 0 8px;
+  color: @text_main;
 }
-
-#custom-notifications { padding: 0 8px; color: @secondary; font-size: 14px; }
-#custom-notifications.notification { color: @sage; }
-#custom-notifications.dnd-none, #custom-notifications.dnd-notification { color: @outline; }
-#custom-notifications:hover { color: @sun; }

@@ -135,7 +135,7 @@ body::after {
 [class*="modeSelected"] > *,
 [class*="interactive_"],
 [class*="containerDefault"] [class*="wrapper_"] {
-  border-radius: 14px;
+  border-radius: 0px;
 }
 [class*="modeSelected"] {
   background: rgba(var(--bw-accent-rgb), 0.18) !important;
@@ -145,13 +145,13 @@ body::after {
 /* server icons */
 [class*="wrapper_"] svg,
 [class*="listItem_"] [class*="icon_"] {
-  border-radius: 14px;
+  border-radius: 0px;
 }
 
 /* user panel at the bottom-left */
 section[class*="panels_"] > div,
 [class*="panels_"] [class*="container_"] {
-  border-radius: 16px;
+  border-radius: 0px;
 }
 
 /* ---------- scrollbars ---------- */
@@ -162,7 +162,7 @@ section[class*="panels_"] > div,
 ::-webkit-scrollbar-thumb {
   background: var(--bw-surface1);
   border: none;
-  border-radius: 8px;
+  border-radius: 0px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--bw-overlay0);
@@ -177,7 +177,7 @@ pre code,
 code.inline {
   background: var(--bw-crust) !important;
   border: 1px solid var(--bw-surface0) !important;
-  border-radius: 8px;
+  border-radius: 0px;
 }
 pre code {
   border-left: 2px solid var(--bw-accent) !important;
@@ -186,7 +186,7 @@ pre code {
 /* ---------- message input ---------- */
 [class*="channelTextArea"] {
   border: 1px solid var(--bw-surface0);
-  border-radius: 14px;
+  border-radius: 0px;
 }
 [class*="channelTextArea"]:focus-within {
   border-color: var(--bw-accent);
@@ -252,7 +252,7 @@ code.inline {
 /* ---------- "new mentions" jump bars (top/bottom of channel list) ---------- */
 [class*="unreadMentionsBar"] {
   background: var(--bw-white) !important;
-  border-radius: 14px;
+  border-radius: 0px;
 }
 [class*="unreadMentionsBar"],
 [class*="unreadMentionsBar"] * {

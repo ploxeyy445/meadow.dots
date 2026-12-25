@@ -147,11 +147,11 @@ export CACHE
 # Use the same generated palette as the regular Rofi launcher.
 THEME='
 * { font: "JetBrainsMono Nerd Font 13"; }
-window { width: 72%; border: 2px; border-color: @accent; border-radius: 14px; }
+window { width: 72%; border: 2px; border-color: @accent; border-radius: 0px; }
 mainbox { padding: 18px; spacing: 14px; children: [ inputbar, listview ]; }
 inputbar { children: [ prompt, entry ]; spacing: 10px; padding: 10px 14px; }
 listview { columns: 4; lines: 3; spacing: 12px; fixed-columns: true; scrollbar: false; }
-element { orientation: vertical; padding: 10px; spacing: 6px; border-radius: 12px; }
+element { orientation: vertical; padding: 10px; spacing: 6px; border-radius: 0px; }
 element-icon { size: 11em; horizontal-align: 0.5; }
 element-text { horizontal-align: 0.5; text-color: inherit; }
 '
